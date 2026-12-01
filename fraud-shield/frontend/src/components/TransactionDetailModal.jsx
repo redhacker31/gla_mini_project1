@@ -156,10 +156,8 @@ export default function TransactionDetailModal({
 
           {/* Core Metrics Grid */}
           <div
+            className="metrics-grid-3"
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: '0.75rem',
               marginBottom: '1.15rem',
               fontSize: '0.8rem',
             }}

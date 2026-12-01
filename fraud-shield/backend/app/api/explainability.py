@@ -126,7 +126,7 @@ async def get_persisted_transaction_explanation(
     )
     if "RULE_BLACKLISTED_RECIPIENT" in triggered_rule_ids:
         from app.services.risk_engine import risk_engine_service
-        if recipient_vpa.lower().strip() not in risk_engine_service.blacklist_vpas:
+        if recipient_vpa.lower().strip() not in risk_engine_service.blacklist:
             recipient_vpa = "blacklisted_mule99@upi"
 
     from app.repositories.otp_repo import otp_repo

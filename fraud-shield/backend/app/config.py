@@ -49,12 +49,16 @@ class Settings(BaseSettings):
     OTP_MAX_ATTEMPTS: int = 3
     OTP_RESEND_MAX: int = 2
     ENABLE_SANDBOX_OTP_ENDPOINT: Optional[bool] = None
+    ENABLE_SANDBOX_SIGNING_ENDPOINT: Optional[bool] = None
 
     @model_validator(mode="after")
     def _resolve_environment_defaults(self) -> "Settings":
-        """Disable sandbox OTP retrieval by default in production unless explicitly overridden."""
+        """Disable sandbox OTP & signing helpers by default in production unless explicitly overridden."""
+        is_non_prod = self.ENVIRONMENT.strip().lower() != "production"
         if self.ENABLE_SANDBOX_OTP_ENDPOINT is None:
-            self.ENABLE_SANDBOX_OTP_ENDPOINT = self.ENVIRONMENT.strip().lower() != "production"
+            self.ENABLE_SANDBOX_OTP_ENDPOINT = is_non_prod
+        if self.ENABLE_SANDBOX_SIGNING_ENDPOINT is None:
+            self.ENABLE_SANDBOX_SIGNING_ENDPOINT = is_non_prod
         return self
 
     def has_insecure_default_secrets(self) -> bool:

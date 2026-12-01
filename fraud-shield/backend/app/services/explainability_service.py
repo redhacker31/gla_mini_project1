@@ -313,6 +313,12 @@ class ExplainabilityService:
         sigmoid_decomp = self.decompose_sigmoid(ml_score, rule_attributions)
         composite_score = sigmoid_decomp.composite_score
 
+        # Match RiskEngineService hard override for blacklisted recipients
+        is_blacklisted = any(r.rule_id == "RULE_BLACKLISTED_RECIPIENT" and r.triggered for r in rule_attributions)
+        if is_blacklisted and composite_score < risk_engine_service.threshold_high:
+            composite_score = max(composite_score, 0.85)
+            sigmoid_decomp.composite_score = composite_score
+
         # 5. Risk tier classification
         risk_tier, action, challenge_required = risk_engine_service.classify_tier(composite_score)
 

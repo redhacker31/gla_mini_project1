@@ -27,7 +27,7 @@ export default function LiveTransactionFeed({
       if (tx.status && acc[tx.status] !== undefined) acc[tx.status] += 1;
       return acc;
     },
-    { ALL: 0, APPROVED: 0, PENDING_VERIFICATION: 0, SECURITY_FLAGGED: 0, REJECTED: 0 }
+    { ALL: 0, APPROVED: 0, PENDING_VERIFICATION: 0, SECURITY_FLAGGED: 0, REJECTED: 0, EXPIRED: 0 }
   );
 
   const filtered = transactions.filter((tx) => {
@@ -86,6 +86,7 @@ export default function LiveTransactionFeed({
     { key: 'PENDING_VERIFICATION', label: 'Pending OTP' },
     { key: 'SECURITY_FLAGGED', label: 'Flagged' },
     { key: 'REJECTED', label: 'Rejected' },
+    { key: 'EXPIRED', label: 'Expired' },
   ];
 
   return (

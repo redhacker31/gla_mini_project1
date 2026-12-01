@@ -146,7 +146,7 @@ export default function SecurityPolicyCenter({ onPolicyUpdated, onNotify }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       {/* Top Grid: Blacklist Manager + Risk Threshold Tuner */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.25rem' }}>
+      <div className="responsive-grid-2" style={{ gap: '1.25rem' }}>
         {/* 1. Live Blacklist Manager */}
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
@@ -350,7 +350,7 @@ export default function SecurityPolicyCenter({ onPolicyUpdated, onNotify }) {
       </div>
 
       {/* Bottom Grid: HMAC Gateway Verifier + Defense-in-Depth Posture */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.25rem' }}>
+      <div className="responsive-grid-2" style={{ gap: '1.25rem' }}>
         {/* 3. HMAC-SHA256 Gateway Signature Verifier */}
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>

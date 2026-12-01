@@ -5,7 +5,8 @@ Provides controls for:
   - Triggering specific on-demand adversarial attack burst scenarios
   - Monitoring live throughput and risk tier distributions
 """
-from fastapi import APIRouter, HTTPException, status
+from typing import Any, Dict
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.schemas.simulation import (
     ScenarioTriggerRequest,
@@ -13,6 +14,7 @@ from app.schemas.simulation import (
     SimulationStartRequest,
     SimulationStatusResponse,
 )
+from app.security.hmac_auth import require_sandbox_or_privileged_auth
 from app.services.simulation_service import simulation_service
 
 router = APIRouter()
@@ -28,7 +30,10 @@ router = APIRouter()
         "at the requested TPS, periodically interspersing adversarial attack bursts."
     ),
 )
-async def start_simulation(payload: SimulationStartRequest = SimulationStartRequest()):
+async def start_simulation(
+    payload: SimulationStartRequest = SimulationStartRequest(),
+    _auth: Dict[str, Any] = Depends(require_sandbox_or_privileged_auth),
+):
     """Start background streaming transaction generator."""
     started = simulation_service.start(
         rate_tps=payload.rate_tps,
@@ -49,7 +54,9 @@ async def start_simulation(payload: SimulationStartRequest = SimulationStartRequ
     summary="Stop Background Streaming Simulation",
     description="Halts the background transaction emission worker.",
 )
-async def stop_simulation():
+async def stop_simulation(
+    _auth: Dict[str, Any] = Depends(require_sandbox_or_privileged_auth),
+):
     """Halt background streaming transaction generator."""
     simulation_service.stop()
     return simulation_service.get_status()
@@ -76,7 +83,10 @@ async def get_simulation_status():
         "(ROUTINE, VELOCITY_BURST, SMURFING, BLACKLIST_HIT, AMOUNT_SPIKE) and returns real-time risk decisions."
     ),
 )
-async def trigger_scenario(payload: ScenarioTriggerRequest):
+async def trigger_scenario(
+    payload: ScenarioTriggerRequest,
+    _auth: Dict[str, Any] = Depends(require_sandbox_or_privileged_auth),
+):
     """Execute on-demand attack burst or routine test batch."""
     try:
         response = simulation_service.trigger_scenario(

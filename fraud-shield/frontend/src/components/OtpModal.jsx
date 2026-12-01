@@ -23,9 +23,16 @@ export default function OtpModal({
   const [resending, setResending] = useState(false);
   const [sessionInfo, setSessionInfo] = useState(null);
   const [resultMessage, setResultMessage] = useState(null);
-  const [resultStatus, setResultStatus] = useState(null); // 'APPROVED', 'ATTEMPT_FAILED', 'LOCKED'
+  const [resultStatus, setResultStatus] = useState(null); // 'APPROVED', 'ATTEMPT_FAILED', 'LOCKED', 'EXPIRED'
   const [timeLeft, setTimeLeft] = useState(180);
+  const [remainingAttempts, setRemainingAttempts] = useState(3);
+  const [resendsRemaining, setResendsRemaining] = useState(2);
   const [sandboxOtp, setSandboxOtp] = useState(null);
+
+  const isTerminal =
+    resultStatus === 'APPROVED' ||
+    resultStatus === 'LOCKED' ||
+    resultStatus === 'EXPIRED';
 
   useEffect(() => {
     let mounted = true;
@@ -34,12 +41,30 @@ export default function OtpModal({
         const info = await fetchOtpSession(sessionId);
         if (mounted && info) {
           setSessionInfo(info);
-          if (info.expires_at) {
+          const maxAtt = info.max_attempts ?? 3;
+          setRemainingAttempts(Math.max(0, maxAtt - (info.attempts ?? 0)));
+          setResendsRemaining(
+            info.resends_remaining ?? Math.max(0, (info.max_resends ?? 2) - (info.resends_used ?? 0))
+          );
+
+          if (info.status === 'VERIFIED') {
+            setResultStatus('APPROVED');
+            setResultMessage('OTP already verified. Transaction approved.');
+          } else if (info.status === 'LOCKED') {
+            setResultStatus('LOCKED');
+            setResultMessage('Verification session locked due to excessive failed attempts.');
+          } else if (info.status === 'EXPIRED' || info.is_expired) {
+            setTimeLeft(0);
+            setResultStatus('EXPIRED');
+            setResultMessage('OTP challenge expired (180s TTL elapsed). Please initiate a new transaction.');
+          } else if (info.expires_at) {
             const expMs = new Date(info.expires_at).getTime();
             const nowMs = Date.now();
             const diffSec = Math.max(0, Math.floor((expMs - nowMs) / 1000));
-            if (diffSec >= 0 && diffSec <= 180) {
-              setTimeLeft(diffSec);
+            setTimeLeft(diffSec);
+            if (diffSec === 0) {
+              setResultStatus('EXPIRED');
+              setResultMessage('OTP challenge expired (180s TTL elapsed). Please initiate a new transaction.');
             }
           }
         }
@@ -64,11 +89,21 @@ export default function OtpModal({
   }, [sessionId]);
 
   useEffect(() => {
+    if (isTerminal) return;
     const timer = setInterval(() => {
-      setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          setResultStatus((cur) => (cur === 'APPROVED' || cur === 'LOCKED' ? cur : 'EXPIRED'));
+          setResultMessage((cur) =>
+            cur || 'OTP challenge expired (180s TTL elapsed). Please initiate a new transaction.'
+          );
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [isTerminal]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -106,10 +141,19 @@ export default function OtpModal({
 
     try {
       const resp = await verifyOtp(sessionId, otpCode);
+      if (typeof resp.remaining_attempts === 'number') {
+        setRemainingAttempts(resp.remaining_attempts);
+      }
       if (resp.success && resp.status === 'APPROVED') {
         setResultStatus('APPROVED');
         setResultMessage(resp.message || 'OTP Verified! Micro-transaction promoted to APPROVED.');
         onNotify?.(`Transaction ${txnId?.substring(0, 8)} approved via Step-Up OTP.`, 'success');
+        onSuccess?.();
+      } else if (resp.status === 'EXPIRED') {
+        setTimeLeft(0);
+        setResultStatus('EXPIRED');
+        setResultMessage(resp.message || 'OTP challenge expired (180s TTL elapsed). Please initiate a new transaction.');
+        onNotify?.('OTP challenge expired. Transaction marked EXPIRED.', 'error');
         onSuccess?.();
       } else if (resp.status === 'LOCKED' || resp.status === 'REJECTED') {
         setResultStatus('LOCKED');
@@ -133,11 +177,30 @@ export default function OtpModal({
     setResultMessage(null);
     try {
       const resp = await resendOtp(sessionId);
-      setTimeLeft(180);
+      setOtpCode('');
+      if (typeof resp.resends_remaining === 'number') {
+        setResendsRemaining(resp.resends_remaining);
+      }
+      if (resp.expires_at) {
+        const diffSec = Math.max(0, Math.floor((new Date(resp.expires_at).getTime() - Date.now()) / 1000));
+        setTimeLeft(diffSec > 0 ? diffSec : 180);
+      } else {
+        setTimeLeft(180);
+      }
+      setResultStatus(null);
       const latest = await fetchLatestOtp(sessionId).catch(() => null);
       if (latest?.otp) setSandboxOtp(latest.otp);
       onNotify?.(resp.message || 'Fresh OTP dispatched via SMS.', 'info');
     } catch (err) {
+      if (err.status === 410 || (err.message || '').toLowerCase().includes('expired')) {
+        setTimeLeft(0);
+        setResultStatus('EXPIRED');
+        setResultMessage(err.message || 'OTP challenge expired and cannot be renewed.');
+        onSuccess?.();
+      } else {
+        setResultStatus('ATTEMPT_FAILED');
+        setResultMessage(err.message || 'Resend failed.');
+      }
       onNotify?.(`Resend failed: ${err.message}`, 'error');
     } finally {
       setResending(false);
@@ -191,7 +254,7 @@ export default function OtpModal({
                 {sessionInfo?.phone_masked || '+91 98*** **321'}
               </strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
               <span style={{ color: 'var(--text-muted)' }}>TTL Window:</span>
               <span
                 className="mono"
@@ -204,7 +267,13 @@ export default function OtpModal({
                 }}
               >
                 <Clock size={12} />
-                {formatTime(timeLeft)} remaining
+                {timeLeft > 0 ? `${formatTime(timeLeft)} remaining` : 'Expired (0:00)'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ color: 'var(--text-muted)' }}>Verification Quotas:</span>
+              <span className="mono" style={{ color: 'var(--text-main)', fontWeight: 600 }}>
+                {remainingAttempts}/{sessionInfo?.max_attempts ?? 3} attempts &bull; {resendsRemaining} resend(s) left
               </span>
             </div>
           </div>
@@ -280,7 +349,7 @@ export default function OtpModal({
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                 placeholder="• • • • • •"
                 className="form-input mono"
-                disabled={resultStatus === 'APPROVED' || resultStatus === 'LOCKED'}
+                disabled={isTerminal}
                 style={{
                   fontSize: '1.55rem',
                   letterSpacing: '0.55rem',
@@ -306,27 +375,27 @@ export default function OtpModal({
                   background:
                     resultStatus === 'APPROVED'
                       ? 'var(--tier-low-bg)'
-                      : resultStatus === 'LOCKED'
+                      : resultStatus === 'LOCKED' || resultStatus === 'EXPIRED'
                       ? 'var(--tier-high-bg)'
                       : 'var(--tier-med-bg)',
                   border: `1px solid ${
                     resultStatus === 'APPROVED'
                       ? 'var(--tier-low-border)'
-                      : resultStatus === 'LOCKED'
+                      : resultStatus === 'LOCKED' || resultStatus === 'EXPIRED'
                       ? 'var(--tier-high-border)'
                       : 'var(--tier-med-border)'
                   }`,
                   color:
                     resultStatus === 'APPROVED'
                       ? 'var(--tier-low)'
-                      : resultStatus === 'LOCKED'
+                      : resultStatus === 'LOCKED' || resultStatus === 'EXPIRED'
                       ? 'var(--tier-high)'
                       : 'var(--tier-med)',
                 }}
               >
                 {resultStatus === 'APPROVED' && <CheckCircle2 size={16} />}
                 {resultStatus === 'ATTEMPT_FAILED' && <AlertTriangle size={16} />}
-                {resultStatus === 'LOCKED' && <ShieldAlert size={16} />}
+                {(resultStatus === 'LOCKED' || resultStatus === 'EXPIRED') && <ShieldAlert size={16} />}
                 <span>{resultMessage}</span>
               </div>
             )}
@@ -335,17 +404,17 @@ export default function OtpModal({
               <button
                 type="button"
                 onClick={handleResend}
-                disabled={resending || resultStatus === 'APPROVED' || resultStatus === 'LOCKED'}
+                disabled={resending || isTerminal || resendsRemaining <= 0}
                 className="btn btn-outline"
                 style={{ flex: 1 }}
               >
                 <RefreshCw size={14} className={resending ? 'spin' : ''} />
-                <span>Resend OTP</span>
+                <span>{resendsRemaining <= 0 ? 'Resend Limit Reached' : `Resend OTP (${resendsRemaining})`}</span>
               </button>
 
               <button
                 type="submit"
-                disabled={loading || otpCode.length !== 6 || resultStatus === 'APPROVED' || resultStatus === 'LOCKED'}
+                disabled={loading || otpCode.length !== 6 || isTerminal}
                 className="btn btn-primary"
                 style={{ flex: 1.5 }}
               >

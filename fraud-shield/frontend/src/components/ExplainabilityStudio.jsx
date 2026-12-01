@@ -67,6 +67,10 @@ export default function ExplainabilityStudio({
         .then((resp) => {
           if (mounted && resp) {
             setReport(resp);
+            const hasBlacklistRule = Boolean(
+              resp.rule_attributions?.some((r) => r.rule_id === 'RULE_BLACKLISTED_RECIPIENT' && r.triggered)
+            );
+            setIsBlacklist(hasBlacklistRule);
             if (resp.features_snapshot) {
               setParams((prev) => ({
                 ...prev,
@@ -239,7 +243,7 @@ export default function ExplainabilityStudio({
       </div>
 
       {/* Main Grid: Left = Sliders / Controls, Right = Waterfall & Fusion */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
+      <div className="responsive-grid-2">
         {/* LEFT COLUMN */}
         <div>
           {/* Live Recalculated Score Card */}

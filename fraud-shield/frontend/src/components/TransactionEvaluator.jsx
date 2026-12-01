@@ -62,8 +62,8 @@ export default function TransactionEvaluator({
       });
     } else if (preset === 'smurfing') {
       setFormData({
-        user_id: 'user_smurf_syndicate',
-        amount: '990.00',
+        user_id: `usr_smurf_${Math.floor(Math.random() * 900 + 100)}`,
+        amount: '485.00',
         recipient_vpa: 'layering_aggregator@icici',
         merchant_category: 'p2p',
         channel: 'P2P_INTENT',
@@ -99,12 +99,18 @@ export default function TransactionEvaluator({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const parsedAmt = parseFloat(formData.amount);
+    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0) {
+      onNotify?.('Please enter a valid transaction amount greater than ₹0.00.', 'error');
+      return;
+    }
+
     setLoading(true);
     setEvalResult(null);
 
     const payload = {
       user_id: formData.user_id,
-      amount: parseFloat(formData.amount),
+      amount: parsedAmt,
       recipient_id: formData.recipient_vpa,
       recipient_vpa: formData.recipient_vpa,
       merchant_category: formData.merchant_category,
@@ -123,23 +129,39 @@ export default function TransactionEvaluator({
   };
 
   const handleRapidBurst = async () => {
+    const parsedAmt = parseFloat(formData.amount);
+    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0) {
+      onNotify?.('Please enter a valid transaction amount greater than ₹0.00.', 'error');
+      return;
+    }
+
     setLoading(true);
     setEvalResult(null);
     try {
-      const payload = {
-        user_id: formData.user_id,
-        amount: parseFloat(formData.amount),
-        recipient_id: formData.recipient_vpa,
-        recipient_vpa: formData.recipient_vpa,
-        merchant_category: formData.merchant_category,
-        channel: formData.channel,
-        device_id: formData.device_id,
-      };
+      const isSmurfUser = formData.user_id.startsWith('usr_smurf_');
+      const burstCount = isSmurfUser ? 5 : 3;
+      const smurfRecipients = [
+        'mule_node_1@ybl',
+        'mule_node_2@paytm',
+        'mule_node_3@okaxis',
+        'mule_node_4@oksbi',
+        'mule_node_5@ibl',
+      ];
       let lastResp = null;
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < burstCount; i++) {
+        const targetVpa = isSmurfUser ? smurfRecipients[i % smurfRecipients.length] : formData.recipient_vpa;
+        const payload = {
+          user_id: formData.user_id,
+          amount: parsedAmt,
+          recipient_id: targetVpa,
+          recipient_vpa: targetVpa,
+          merchant_category: formData.merchant_category,
+          channel: formData.channel,
+          device_id: formData.device_id,
+        };
         lastResp = await evaluateTransaction(payload);
         onTransactionEvaluated?.(lastResp);
-        if (i < 2) await new Promise((r) => setTimeout(r, 60));
+        if (i < burstCount - 1) await new Promise((r) => setTimeout(r, 60));
       }
       if (lastResp) {
         handleEvaluationResponse(lastResp);
@@ -164,7 +186,7 @@ export default function TransactionEvaluator({
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem', marginBottom: '1.5rem' }}>
+    <div className="responsive-grid-2" style={{ marginBottom: '1.5rem' }}>
       {/* LEFT PANE: Interactive Mobile UPI Checkout Prototype */}
       <div className="card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -194,7 +216,7 @@ export default function TransactionEvaluator({
             ⚡ Velocity Test (₹480)
           </button>
           <button type="button" onClick={() => applyPreset('smurfing')} className="btn btn-outline btn-sm">
-            🌊 Smurfing (₹990)
+            🌊 Smurfing (₹485 + Burst)
           </button>
           <button type="button" onClick={() => applyPreset('blacklist')} className="btn btn-outline btn-sm">
             🚫 Blacklisted Mule (₹350)
@@ -203,7 +225,7 @@ export default function TransactionEvaluator({
 
         {/* Payment Form */}
         <form onSubmit={handleSubmit}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+          <div className="form-grid-2">
             <div className="form-group">
               <label className="form-label">Payer User ID</label>
               <input

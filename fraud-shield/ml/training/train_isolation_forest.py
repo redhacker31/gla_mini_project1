@@ -5,7 +5,7 @@ micro-transaction features with chronological train/test splitting.
 Serializes trained pipeline artifact to ml/artifacts/isolation_forest_pipeline.joblib.
 """
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import os
 import joblib
@@ -70,7 +70,7 @@ def train_isolation_forest(
         max_samples=256,       # Sub-sample size optimized for low latency and anomaly isolation
         contamination=contamination,
         bootstrap=False,
-        n_jobs=-1,
+        n_jobs=1,
         random_state=random_state,
     )
 
@@ -98,7 +98,7 @@ def train_isolation_forest(
         "model_version": "1.0.0",
         "algorithm": "Isolation Forest",
         "contamination": contamination,
-        "trained_at": datetime.utcnow().isoformat(),
+        "trained_at": datetime.now(timezone.utc).isoformat(),
     }
     joblib.dump(model_bundle, output_model_path)
     print(f"  ✓ Model bundle saved to: {output_model_path}")

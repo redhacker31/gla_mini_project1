@@ -92,11 +92,12 @@ async def verify_otp(
     response_model=OTPResendResponse,
     status_code=status.HTTP_200_OK,
     summary="Resend fresh Step-Up OTP",
-    description="Regenerates a fresh 6-digit OTP and dispatches via SMS (maximum 2 resends per session).",
+    description="Regenerates a fresh 6-digit OTP and dispatches via SMS (maximum 2 resends per active non-expired session).",
     responses={
         200: {"description": "Fresh OTP dispatched successfully."},
         400: {"description": "Resend quota exhausted or invalid state."},
         404: {"description": "Challenge session not found."},
+        410: {"description": "Challenge session has expired and cannot be renewed."},
     },
 )
 async def resend_otp(
@@ -112,6 +113,16 @@ async def resend_otp(
     if "not found" in result.get("message", "").lower():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
+            detail=result["message"],
+        )
+
+    if result.get("expired"):
+        transaction_service.sync_cache_status(
+            txn_id=result["txn_id"],
+            new_status="EXPIRED",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
             detail=result["message"],
         )
 

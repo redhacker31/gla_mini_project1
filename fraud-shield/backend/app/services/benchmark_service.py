@@ -460,8 +460,8 @@ class BenchmarkService:
             "---",
             "",
             "## 4. Visual Artifacts",
-            "- **Benchmark Plot Artifact:** Saved to [`ml/artifacts/performance_benchmark_plot.png`](file:///D:/projects/3rd%20sem%20mini%20project/fraud-shield/ml/artifacts/performance_benchmark_plot.png).",
-            "- **JSON Report:** Serialized to [`ml/artifacts/performance_benchmark_report.json`](file:///D:/projects/3rd%20sem%20mini%20project/fraud-shield/ml/artifacts/performance_benchmark_report.json).",
+            "- **Benchmark Plot Artifact:** Saved to [`ml/artifacts/performance_benchmark_plot.png`](../ml/artifacts/performance_benchmark_plot.png).",
+            "- **JSON Report:** Serialized to [`ml/artifacts/performance_benchmark_report.json`](../ml/artifacts/performance_benchmark_report.json).",
             "",
         ])
 

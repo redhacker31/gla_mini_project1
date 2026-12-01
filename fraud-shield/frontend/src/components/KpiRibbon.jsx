@@ -20,8 +20,8 @@ export default function KpiRibbon({ metrics, health }) {
 
   const lowT = (health?.risk_thresholds?.low ?? 0.45).toFixed(2);
   const highT = (health?.risk_thresholds?.high ?? 0.80).toFixed(2);
-  const p95Latency = metrics?.p95_latency_ms ?? 11.64;
-  const avgLatency = metrics?.avg_latency_ms ?? 8.42;
+  const p95Latency = metrics?.p95_latency_ms ?? 0;
+  const avgLatency = metrics?.avg_latency_ms ?? 0;
   const auditHeight = metrics?.audit_block_height ?? 0;
 
   return (

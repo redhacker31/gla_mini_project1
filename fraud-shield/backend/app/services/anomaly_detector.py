@@ -46,6 +46,11 @@ class AnomalyDetectorService:
         self.scaler = None
         self.feature_names = []
         self.is_loaded = False
+        self._scaler_center: Optional[np.ndarray] = None
+        self._scaler_scale: Optional[np.ndarray] = None
+        self._compiled_trees = None
+        self._c_norm: float = 1.0
+        self._offset: float = 0.0
         self._load_model()
 
     def _load_model(self):
@@ -56,10 +61,61 @@ class AnomalyDetectorService:
                 self.scaler = bundle.get("scaler")
                 self.model = bundle.get("model")
                 self.feature_names = bundle.get("feature_names", [])
+                if self.model is not None and hasattr(self.model, "n_jobs"):
+                    # Avoid multi-process/thread dispatch overhead on single-sample edge inference
+                    self.model.n_jobs = 1
+                if self.scaler is not None and hasattr(self.scaler, "center_") and hasattr(self.scaler, "scale_"):
+                    self._scaler_center = np.asarray(self.scaler.center_, dtype=np.float64)
+                    self._scaler_scale = np.asarray(self.scaler.scale_, dtype=np.float64)
+                self._compile_iforest()
                 self.is_loaded = True
             except Exception as e:
                 print(f"[WARN] Failed to load Isolation Forest from {self.model_path}: {e}")
                 self.is_loaded = False
+
+    def _compile_iforest(self):
+        """Precompile IsolationForest decision trees for sub-millisecond single-sample scoring."""
+        if self.model is None or not hasattr(self.model, "estimators_") or not hasattr(self.model, "estimators_features_"):
+            self._compiled_trees = None
+            return
+        try:
+            from sklearn.ensemble._iforest import _average_path_length
+
+            self._c_norm = float(_average_path_length([self.model._max_samples])[0])
+            self._offset = float(self.model.offset_)
+            compiled = []
+            for est, feat_map in zip(self.model.estimators_, self.model.estimators_features_):
+                tr = est.tree_
+                cl = tr.children_left.tolist()
+                cr = tr.children_right.tolist()
+                th = tr.threshold.tolist()
+                feat = [int(feat_map[k]) if k >= 0 else -1 for k in tr.feature]
+                apl = _average_path_length(tr.weighted_n_node_samples)
+                depths = [0.0] * tr.node_count
+                stack = [(0, 0)]
+                while stack:
+                    node, depth = stack.pop()
+                    if cl[node] == cr[node]:
+                        depths[node] = float(depth + apl[node])
+                    else:
+                        stack.append((cl[node], depth + 1))
+                        stack.append((cr[node], depth + 1))
+                compiled.append((cl, cr, feat, th, depths))
+            self._compiled_trees = compiled
+        except Exception:
+            self._compiled_trees = None
+
+    def _scale_array(self, matrix: np.ndarray) -> np.ndarray:
+        """Apply RobustScaler parameters via direct NumPy arithmetic when available."""
+        if self._scaler_center is not None and self._scaler_scale is not None:
+            return (matrix.astype(np.float64, copy=False) - self._scaler_center) / self._scaler_scale
+        if self.scaler is not None:
+            import pandas as pd
+            if self.feature_names and len(self.feature_names) == matrix.shape[1]:
+                feat_df = pd.DataFrame(matrix, columns=self.feature_names)
+                return self.scaler.transform(feat_df)
+            return self.scaler.transform(matrix)
+        return matrix
 
     def predict_anomaly_score(self, feature_vector: np.ndarray) -> float:
         """Predict normalized anomaly score S_ml in [0.0, 1.0] for a 1D or 2D feature array.
@@ -76,15 +132,19 @@ class AnomalyDetectorService:
 
         # 1. Primary Model Inference
         if self.is_loaded and self.model is not None:
-            import pandas as pd
-            if self.scaler is not None:
-                if self.feature_names and len(self.feature_names) == features.shape[1]:
-                    feat_df = pd.DataFrame(features, columns=self.feature_names)
-                    scaled_feats = self.scaler.transform(feat_df)
-                else:
-                    scaled_feats = self.scaler.transform(features)
-            else:
-                scaled_feats = features
+            scaled_feats = self._scale_array(features)
+            if self._compiled_trees is not None and scaled_feats.shape[0] == 1:
+                row = scaled_feats[0].astype(np.float32).tolist()
+                total_depth = 0.0
+                for cl, cr, feat, th, depths in self._compiled_trees:
+                    node = 0
+                    while cl[node] != cr[node]:
+                        node = cl[node] if row[feat[node]] <= th[node] else cr[node]
+                    total_depth += depths[node]
+                raw_decision = -(2.0 ** (-(total_depth / len(self._compiled_trees)) / self._c_norm)) - self._offset
+                score = float(min(1.0, max(0.0, 0.5 - raw_decision)))
+                return round(score, 4)
+
             raw_decision = self.model.decision_function(scaled_feats)[0]
             # Normalized score: clip(0.5 - raw_decision, 0.0, 1.0)
             score = float(np.clip(0.5 - raw_decision, 0.0, 1.0))
@@ -124,16 +184,10 @@ class AnomalyDetectorService:
             matrix = feature_matrix
 
         if self.is_loaded and self.model is not None:
-            import pandas as pd
-            if self.scaler is not None:
-                if self.feature_names and len(self.feature_names) == matrix.shape[1]:
-                    feat_df = pd.DataFrame(matrix, columns=self.feature_names)
-                    scaled_feats = self.scaler.transform(feat_df)
-                else:
-                    scaled_feats = self.scaler.transform(matrix)
-            else:
-                scaled_feats = matrix
+            if self._compiled_trees is not None and matrix.shape[0] <= 32:
+                return np.array([self.predict_anomaly_score(row) for row in matrix], dtype=np.float64)
 
+            scaled_feats = self._scale_array(matrix)
             raw_decisions = self.model.decision_function(scaled_feats)
             scores = np.clip(0.5 - raw_decisions, 0.0, 1.0)
             return np.round(scores, 4)

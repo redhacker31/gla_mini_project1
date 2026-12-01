@@ -131,7 +131,9 @@ export async function reviewTransaction(txnId, decision, analystNote = '', black
  */
 export async function verifyAuditLedger() {
   try {
-    return await apiRequest('/transactions/audit/verify');
+    return await apiRequest('/transactions/audit/verify', {
+      headers: privilegedHeaders(),
+    });
   } catch (err) {
     console.error('Failed to verify audit ledger:', err);
     return {
@@ -150,7 +152,9 @@ export async function fetchAuditLogs(limit = 20, entityId = null) {
     if (entityId) {
       endpoint += `&entity_id=${encodeURIComponent(entityId)}`;
     }
-    return await apiRequest(endpoint);
+    return await apiRequest(endpoint, {
+      headers: privilegedHeaders(),
+    });
   } catch (err) {
     console.error('Failed to list audit logs:', err);
     return { status: 'error', count: 0, data: [] };
@@ -209,6 +213,7 @@ export async function fetchSimulationStatus() {
 export async function startSimulation(config = {}) {
   return await apiRequest('/simulation/start', {
     method: 'POST',
+    headers: privilegedHeaders(),
     body: JSON.stringify({
       rate_tps: config.rate_tps || 2.0,
       fraud_ratio: config.fraud_ratio || 0.15,
@@ -223,6 +228,7 @@ export async function startSimulation(config = {}) {
 export async function stopSimulation() {
   return await apiRequest('/simulation/stop', {
     method: 'POST',
+    headers: privilegedHeaders(),
   });
 }
 
@@ -232,6 +238,7 @@ export async function stopSimulation() {
 export async function triggerScenario(scenario, userId = 'user_sim_test', count = 3) {
   return await apiRequest('/simulation/trigger-scenario', {
     method: 'POST',
+    headers: privilegedHeaders(),
     body: JSON.stringify({
       scenario,
       user_id: userId,
@@ -285,6 +292,7 @@ export async function fetchBenchmarkReport() {
 export async function runBenchmark(iterations = 30, concurrencyLevels = [10, 25]) {
   return await apiRequest('/system/benchmark/run', {
     method: 'POST',
+    headers: privilegedHeaders(),
     body: JSON.stringify({
       iterations,
       concurrency_levels: concurrencyLevels,
@@ -371,5 +379,6 @@ export async function verifyHmacSignature(payload, signature, timestamp) {
 export async function seedDemoTraffic() {
   return await apiRequest('/system/security/demo/seed', {
     method: 'POST',
+    headers: privilegedHeaders(),
   });
 }

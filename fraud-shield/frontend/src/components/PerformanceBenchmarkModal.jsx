@@ -62,9 +62,9 @@ export default function PerformanceBenchmarkModal({ onClose, onNotify }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  const p95 = report?.overall_p95_latency_ms ?? 17.27;
-  const mean = report?.overall_mean_latency_ms ?? 14.34;
-  const slaMet = report?.sla_met ?? true;
+  const p95 = report?.overall_p95_latency_ms;
+  const mean = report?.overall_mean_latency_ms;
+  const slaMet = report ? report.sla_met : true;
 
   const components = report?.components || [];
   const chartData = {
@@ -160,10 +160,10 @@ export default function PerformanceBenchmarkModal({ onClose, onNotify }) {
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>Measured End-to-End p95</div>
               <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#BE185D', fontFamily: 'var(--font-display)' }}>
-                {p95.toFixed(2)} ms
+                {p95 !== undefined && p95 !== null ? `${p95.toFixed(2)} ms` : 'Loading...'}
               </div>
               <div style={{ fontSize: '0.72rem', color: 'var(--tier-low)', fontWeight: 600 }}>
-                Mean: {mean.toFixed(2)} ms • Target: &le; 50.0 ms
+                Mean: {mean !== undefined && mean !== null ? `${mean.toFixed(2)} ms` : '—'} • Target: &le; 50.0 ms
               </div>
             </div>
           </div>
@@ -243,7 +243,14 @@ export default function PerformanceBenchmarkModal({ onClose, onNotify }) {
                     <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>
                       {conc.concurrency_level} Concurrent Clients
                     </span>
-                    <span className="badge badge-low" style={{ fontSize: '0.65rem' }}>0% Errors</span>
+                    <span
+                      className={`badge ${conc.failed_requests === 0 ? 'badge-low' : 'badge-high'}`}
+                      style={{ fontSize: '0.65rem' }}
+                    >
+                      {conc.total_requests > 0
+                        ? `${((conc.failed_requests / conc.total_requests) * 100).toFixed(1)}% Errors`
+                        : '0% Errors'}
+                    </span>
                   </div>
 
                   <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#E85D3F', margin: '0.2rem 0', fontFamily: 'var(--font-display)' }}>

@@ -181,15 +181,15 @@ class OTPService:
 
         now = datetime.now(timezone.utc)
 
-        # Check if already verified
+        # Reject replay on already-verified sessions
         if session.status == "VERIFIED":
             return {
-                "success": True,
-                "status": "APPROVED",
+                "success": False,
+                "status": "REJECTED",
                 "txn_id": session.txn_id,
                 "session_id": session_id,
-                "remaining_attempts": session.max_attempts - session.attempts,
-                "message": "Transaction already verified and approved.",
+                "remaining_attempts": 0,
+                "message": "Verification session has already been used and cannot be replayed.",
             }
 
         # Check if locked
@@ -205,18 +205,28 @@ class OTPService:
 
         # Check if expired
         if session.status == "EXPIRED" or now > _to_utc(session.expires_at):
-            session.status = "EXPIRED"
-            transaction_repo.update_status(db, session.txn_id, "EXPIRED")
-            audit_repo.append_log(
-                db=db,
-                entity_type="OTP_SESSION",
-                entity_id=session_id,
-                action="EXPIRED",
-                actor="AUTH_SERVICE",
-                details={"txn_id": session.txn_id},
-                timestamp=now,
-            )
-            db.commit()
+            if session.status != "EXPIRED":
+                session.status = "EXPIRED"
+                transaction_repo.update_status(db, session.txn_id, "EXPIRED")
+                audit_repo.append_log(
+                    db=db,
+                    entity_type="OTP_SESSION",
+                    entity_id=session_id,
+                    action="EXPIRED",
+                    actor="AUTH_SERVICE",
+                    details={"txn_id": session.txn_id},
+                    timestamp=now,
+                )
+                audit_repo.append_log(
+                    db=db,
+                    entity_type="TRANSACTION",
+                    entity_id=session.txn_id,
+                    action="STATUS_CHANGE",
+                    actor="AUTH_SERVICE",
+                    details={"old_status": "PENDING_VERIFICATION", "new_status": "EXPIRED"},
+                    timestamp=now,
+                )
+                db.commit()
             return {
                 "success": False,
                 "status": "EXPIRED",
@@ -339,6 +349,39 @@ class OTPService:
                     "message": f"Verification session '{session_id}' not found.",
                 }
 
+            now = datetime.now(timezone.utc)
+
+            if session.status == "EXPIRED" or (session.status == "ACTIVE" and now > _to_utc(session.expires_at)):
+                if session.status != "EXPIRED":
+                    session.status = "EXPIRED"
+                    transaction_repo.update_status(db, session.txn_id, "EXPIRED")
+                    audit_repo.append_log(
+                        db=db,
+                        entity_type="OTP_SESSION",
+                        entity_id=session_id,
+                        action="EXPIRED",
+                        actor="AUTH_SERVICE",
+                        details={"txn_id": session.txn_id, "reason": "resend_attempted_after_expiry"},
+                        timestamp=now,
+                    )
+                    audit_repo.append_log(
+                        db=db,
+                        entity_type="TRANSACTION",
+                        entity_id=session.txn_id,
+                        action="STATUS_CHANGE",
+                        actor="AUTH_SERVICE",
+                        details={"old_status": "PENDING_VERIFICATION", "new_status": "EXPIRED"},
+                        timestamp=now,
+                    )
+                    db.commit()
+                return {
+                    "success": False,
+                    "expired": True,
+                    "txn_id": session.txn_id,
+                    "session_id": session_id,
+                    "message": "Cannot resend OTP: challenge session has expired (180s TTL elapsed). Please initiate a new transaction.",
+                }
+
             if session.status != "ACTIVE":
                 return {
                     "success": False,
@@ -358,7 +401,6 @@ class OTPService:
             session.otp_hash = hash_otp(raw_otp)
             session.resends_used += 1
 
-            now = datetime.now(timezone.utc)
             session.expires_at = now + timedelta(seconds=settings.OTP_EXPIRY_SECONDS)
 
             audit_repo.append_log(
@@ -413,6 +455,8 @@ class OTPService:
             "attempts": session.attempts,
             "max_attempts": session.max_attempts,
             "resends_used": session.resends_used,
+            "max_resends": settings.OTP_RESEND_MAX,
+            "resends_remaining": max(0, settings.OTP_RESEND_MAX - session.resends_used),
             "expires_at": session.expires_at,
             "phone_masked": session.phone_masked,
             "is_expired": is_expired,

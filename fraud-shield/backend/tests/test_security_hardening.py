@@ -194,3 +194,38 @@ def test_security_status_endpoint():
     assert data["rate_limiting"]["algorithm"] == "Token Bucket"
     assert data["gateway_authentication"]["algorithm"] == "HMAC-SHA256"
     assert data["privacy_compliance"]["regulation"] == "Digital Personal Data Protection (DPDP) Act, 2023"
+
+
+def test_production_mode_locks_sandbox_signing_and_privileged_routes():
+    """Verify sandbox signing oracle is disabled and operational/audit routes require auth in production."""
+    from app.config import Settings
+
+    prod_settings = Settings(ENVIRONMENT="production")
+    assert prod_settings.ENABLE_SANDBOX_SIGNING_ENDPOINT is False
+
+    orig_signing = settings.ENABLE_SANDBOX_SIGNING_ENDPOINT
+    orig_env = settings.ENVIRONMENT
+    try:
+        settings.ENABLE_SANDBOX_SIGNING_ENDPOINT = False
+        settings.ENVIRONMENT = "production"
+
+        sign_resp = client.post(
+            f"{settings.API_V1_STR}/system/security/generate-signature",
+            json={"payload": {"amount": 100.0}},
+        )
+        assert sign_resp.status_code == 403
+
+        # Unauthenticated calls to audit/seed/simulation/benchmark must return 401 in production
+        assert client.get(f"{settings.API_V1_STR}/transactions/audit/verify").status_code == 401
+        assert client.post(f"{settings.API_V1_STR}/system/security/demo/seed").status_code == 401
+        assert client.post(f"{settings.API_V1_STR}/simulation/start").status_code == 401
+
+        # Authenticated call with X-Admin-Key succeeds
+        ok_resp = client.get(
+            f"{settings.API_V1_STR}/transactions/audit/verify",
+            headers={"X-Admin-Key": settings.ADMIN_API_KEY},
+        )
+        assert ok_resp.status_code == 200
+    finally:
+        settings.ENABLE_SANDBOX_SIGNING_ENDPOINT = orig_signing
+        settings.ENVIRONMENT = orig_env
