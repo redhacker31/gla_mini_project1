@@ -169,7 +169,7 @@ export default function TransactionEvaluator({
       <div className="card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
           <div className="card-title" style={{ margin: 0 }}>
-            <Smartphone size={18} color="#E85D3F" />
+            <Smartphone size={18} color="#DC2626" />
             <span>UPI Micro-Payment Checkout Simulator</span>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 500, cursor: 'pointer' }}>
@@ -318,7 +318,7 @@ export default function TransactionEvaluator({
       <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
           <div className="card-title" style={{ margin: 0 }}>
-            <CreditCard size={18} color="#BE185D" />
+            <CreditCard size={18} color="#D4A373" />
             <span>Gateway Risk Verdict &amp; Telemetry</span>
           </div>
           <span className="badge badge-plum">SLA Target &lt; 50ms</span>
@@ -327,9 +327,9 @@ export default function TransactionEvaluator({
         {evalResult ? (
           <div
             style={{
-              background: '#FAF8F5',
+              background: 'var(--bg-panel)',
               borderRadius: '12px',
-              border: `2px solid ${getTierColor(evalResult.risk_tier)}`,
+              border: `1px solid ${getTierColor(evalResult.risk_tier)}`,
               padding: '1.2rem',
               flex: 1,
               display: 'flex',
@@ -397,7 +397,7 @@ export default function TransactionEvaluator({
                 <span>OTP ({lowThresh.toFixed(2)} - {highThresh.toFixed(2)})</span>
                 <span>Block (&ge; {highThresh.toFixed(2)})</span>
               </div>
-              <div style={{ height: '10px', borderRadius: '999px', background: '#E5DEC9', overflow: 'hidden', position: 'relative' }}>
+              <div style={{ height: '10px', borderRadius: '999px', background: 'var(--border-color)', overflow: 'hidden', position: 'relative' }}>
                 <div
                   style={{
                     position: 'absolute',
@@ -419,7 +419,7 @@ export default function TransactionEvaluator({
                 display: 'grid',
                 gridTemplateColumns: 'repeat(3, 1fr)',
                 gap: '0.6rem',
-                background: '#FFFFFF',
+                background: 'var(--bg-card)',
                 border: '1px solid var(--border-color)',
                 padding: '0.75rem',
                 borderRadius: '8px',
@@ -429,17 +429,17 @@ export default function TransactionEvaluator({
             >
               <div>
                 <div style={{ color: 'var(--text-dim)', fontSize: '0.68rem', fontWeight: 600 }}>Isolation Forest</div>
-                <div style={{ fontWeight: 800, color: '#BE185D', fontFamily: 'var(--font-mono)' }}>{evalResult.ml_score?.toFixed(4)}</div>
+                <div style={{ fontWeight: 700, color: '#D4A373', fontFamily: 'var(--font-mono)' }}>{evalResult.ml_score?.toFixed(4)}</div>
               </div>
               <div>
                 <div style={{ color: 'var(--text-dim)', fontSize: '0.68rem', fontWeight: 600 }}>Latency</div>
-                <div style={{ fontWeight: 800, color: evalResult.latency_ms < 50 ? '#059669' : '#DC2626', fontFamily: 'var(--font-mono)' }}>
+                <div style={{ fontWeight: 700, color: evalResult.latency_ms < 50 ? '#34D399' : '#F87171', fontFamily: 'var(--font-mono)' }}>
                   {evalResult.latency_ms?.toFixed(2)} ms
                 </div>
               </div>
               <div>
                 <div style={{ color: 'var(--text-dim)', fontSize: '0.68rem', fontWeight: 600 }}>Challenge</div>
-                <div style={{ fontWeight: 800, color: evalResult.challenge_required ? '#D97706' : '#059669' }}>
+                <div style={{ fontWeight: 700, color: evalResult.challenge_required ? '#FBBF24' : '#34D399' }}>
                   {evalResult.challenge_required ? 'SMS OTP' : 'None'}
                 </div>
               </div>
@@ -523,7 +523,7 @@ export default function TransactionEvaluator({
                 marginBottom: '0.85rem',
               }}
             >
-              <Zap size={28} color="#E85D3F" />
+              <Zap size={28} color="#D4A373" />
             </div>
             <div style={{ color: 'var(--text-main)', fontWeight: 700, fontSize: '0.98rem', marginBottom: '0.35rem', fontFamily: 'var(--font-display)' }}>
               Ready to Score Real-Time Micro-Transactions

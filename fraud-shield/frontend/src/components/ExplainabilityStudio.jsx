@@ -201,9 +201,9 @@ export default function ExplainabilityStudio({
       >
         <div>
           <div className="card-title" style={{ margin: 0 }}>
-            <Compass size={18} color="#BE185D" />
+            <Compass size={18} color="#D4A373" />
             <span>Explainability Lab &amp; What-If Scenario Simulator</span>
-            {loading && <RefreshCw size={14} className="spin" color="#E85D3F" />}
+            {loading && <RefreshCw size={14} className="spin" color="#E4E4E7" />}
           </div>
           <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
             {selectedTxnId ? (
@@ -245,8 +245,8 @@ export default function ExplainabilityStudio({
           {/* Live Recalculated Score Card */}
           <div
             style={{
-              background: '#FAF8F5',
-              border: `2px solid ${getTierColor(tier)}`,
+              background: 'var(--bg-panel)',
+              border: `1px solid ${getTierColor(tier)}`,
               borderRadius: '12px',
               padding: '1.2rem',
               marginBottom: '1.25rem',
@@ -254,11 +254,11 @@ export default function ExplainabilityStudio({
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
                   Recalculated Risk Decision
                 </div>
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.2rem', fontFamily: 'var(--font-display)' }}>
-                  {tier} RISK TIER
+                <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '0.2rem', fontFamily: 'var(--font-display)' }}>
+                  {tier} Risk Tier
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
                   Action: <strong style={{ color: getTierColor(tier) }}>{report?.action}</strong>
@@ -267,10 +267,10 @@ export default function ExplainabilityStudio({
 
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>Composite Score S(x)</div>
-                <div style={{ fontSize: '2.05rem', fontWeight: 800, color: getTierColor(tier), fontFamily: 'var(--font-display)' }}>
+                <div className="tabular-nums" style={{ fontSize: '2.05rem', fontWeight: 700, color: getTierColor(tier), fontFamily: 'var(--font-display)' }}>
                   {score.toFixed(4)}
                 </div>
-                <div className="mono" style={{ fontSize: '0.72rem', color: '#BE185D', fontWeight: 600 }}>
+                <div className="mono" style={{ fontSize: '0.72rem', color: '#D4A373', fontWeight: 600 }}>
                   Isolation Forest S_ml: {mlScore.toFixed(4)}
                 </div>
               </div>
@@ -282,7 +282,7 @@ export default function ExplainabilityStudio({
                 style={{
                   height: '9px',
                   borderRadius: '999px',
-                  background: '#E5DEC9',
+                  background: 'var(--border-color)',
                   position: 'relative',
                   overflow: 'hidden',
                 }}
@@ -312,7 +312,7 @@ export default function ExplainabilityStudio({
           {/* Interactive What-If Parameter Sliders */}
           <div className="sub-panel" style={{ padding: '1.2rem', fontSize: '0.8rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '1rem' }}>
-              <Sliders size={16} color="#E85D3F" />
+              <Sliders size={16} color="#D4A373" />
               <strong style={{ color: 'var(--text-main)', fontFamily: 'var(--font-display)' }}>What-If Parameter Adjustments</strong>
             </div>
 
@@ -423,7 +423,7 @@ export default function ExplainabilityStudio({
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '0.75rem 0.9rem',
-                background: isBlacklist ? 'var(--tier-high-bg)' : '#FFFFFF',
+                background: isBlacklist ? 'var(--tier-high-bg)' : 'var(--bg-card)',
                 borderRadius: '8px',
                 border: `1px solid ${isBlacklist ? 'var(--tier-high-border)' : 'var(--border-color)'}`,
                 marginTop: '0.75rem',
@@ -455,7 +455,7 @@ export default function ExplainabilityStudio({
               <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.88rem', fontFamily: 'var(--font-display)' }}>
                 Feature Waterfall Attributions (&Delta;S_ml)
               </div>
-              <div className="mono" style={{ fontSize: '0.72rem', color: '#BE185D', fontWeight: 600 }}>
+              <div className="mono" style={{ fontSize: '0.72rem', color: '#D4A373', fontWeight: 600 }}>
                 Target ML Anomaly: S_ml = {mlScore.toFixed(3)}
               </div>
             </div>
@@ -486,7 +486,7 @@ export default function ExplainabilityStudio({
                     <div
                       style={{
                         height: '7px',
-                        background: '#E5DEC9',
+                        background: 'var(--border-color)',
                         borderRadius: '999px',
                         overflow: 'hidden',
                         position: 'relative',
@@ -518,14 +518,14 @@ export default function ExplainabilityStudio({
           {/* Sigmoid Fusion Decomposition Formula Box */}
           {sig && (
             <div className="sub-panel" style={{ padding: '1rem', marginBottom: '1.25rem', fontSize: '0.76rem' }}>
-              <div style={{ fontWeight: 700, color: '#9D174D', marginBottom: '0.55rem', fontFamily: 'var(--font-display)' }}>
+              <div style={{ fontWeight: 700, color: '#D4A373', marginBottom: '0.55rem', fontFamily: 'var(--font-display)' }}>
                 Mathematical Sigmoid Score Fusion Decomposition:
               </div>
 
               <div
                 className="mono"
                 style={{
-                  background: '#FFFFFF',
+                  background: 'var(--bg-card)',
                   border: '1px solid var(--border-color)',
                   padding: '0.8rem',
                   borderRadius: '8px',
@@ -553,10 +553,9 @@ export default function ExplainabilityStudio({
           {report?.narrative_summary && (
             <div
               style={{
-                background: '#FFFFFF',
+                background: 'var(--bg-card)',
                 border: '1px solid var(--border-color)',
-                borderLeft: `4px solid ${getTierColor(tier)}`,
-                borderRadius: '8px',
+                borderRadius: '10px',
                 padding: '0.9rem 1.05rem',
                 fontSize: '0.8rem',
                 lineHeight: 1.55,

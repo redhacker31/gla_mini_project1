@@ -101,7 +101,7 @@ export default function LiveTransactionFeed({
         }}
       >
         <div className="card-title" style={{ margin: 0 }}>
-          <History size={18} color="#E85D3F" />
+          <History size={18} color="#D4A373" />
           <span>Real-Time Evaluated Micro-Transactions Stream</span>
         </div>
 
@@ -141,7 +141,7 @@ export default function LiveTransactionFeed({
             className="btn btn-outline btn-sm"
             title="Download visible ledger rows as CSV"
           >
-            <Download size={12} color="#BE185D" />
+            <Download size={12} color="#D4A373" />
             <span>Export CSV</span>
           </button>
 
@@ -171,10 +171,10 @@ export default function LiveTransactionFeed({
               <span>{tab.label}</span>
               <span
                 style={{
-                  background: active ? 'rgba(255, 255, 255, 0.25)' : 'var(--bg-secondary)',
-                  color: active ? '#FFFFFF' : 'var(--text-muted)',
+                  background: active ? 'rgba(9, 9, 11, 0.14)' : 'var(--bg-secondary)',
+                  color: active ? '#09090B' : 'var(--text-muted)',
                   padding: '0.05rem 0.4rem',
-                  borderRadius: '999px',
+                  borderRadius: '4px',
                   fontSize: '0.66rem',
                 }}
               >

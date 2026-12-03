@@ -1,16 +1,16 @@
 # Fraud Shield — Performance Benchmarking & Sub-50ms SLA Concurrency Profile
 
-**Report Generated:** 2026-11-25T06:10:39.581224+00:00  
+**Report Generated:** 2026-12-03T06:07:24.975091+00:00  
 **Execution Environment:** Commodity x86_64 CPU (Local SQLite WAL Mode)  
 **SLA Compliance Status:** PASSED (Sub-50ms Compliant)  
 
 ---
 
 ## 1. Executive Summary
-- **Measured End-to-End p95 Latency:** `13.719 ms` (Target: `<= 50.0 ms`).
-- **Measured End-to-End Mean Latency:** `11.591 ms`.
+- **Measured End-to-End p95 Latency:** `42.461 ms` (Target: `<= 50.0 ms`).
+- **Measured End-to-End Mean Latency:** `18.252 ms`.
 - **SLA Budget Ceiling:** `50.0 ms`.
-- **Target SLA Margin:** `36.28 ms` buffer beneath maximum threshold.
+- **Target SLA Margin:** `7.54 ms` buffer beneath maximum threshold.
 
 ---
 
@@ -18,11 +18,11 @@
 
 | Component | Budget Ceiling | Min (ms) | Mean (ms) | Median (ms) | p95 (ms) | p99 (ms) | SLA Status |
 |---|---|---|---|---|---|---|---|
-| **Feature Extraction** | `10.0 ms` | 0.05 | 0.06 | 0.06 | 0.09 | 0.11 | **PASSED** |
-| **Isolation Forest ML** | `15.0 ms` | 5.32 | 6.69 | 6.73 | 8.35 | 8.48 | **PASSED** |
-| **Rule Engine & Sigmoid Fusion** | `5.0 ms` | 0.04 | 0.06 | 0.05 | 0.08 | 0.09 | **PASSED** |
-| **Persistence & Audit Chaining** | `10.0 ms` | 1.16 | 4.78 | 4.32 | 7.45 | 16.33 | **PASSED** |
-| **End-to-End Gateway Pipeline** | `50.0 ms` | 8.49 | 11.59 | 11.19 | 13.72 | 22.10 | **PASSED** |
+| **Feature Extraction** | `10.0 ms` | 0.05 | 0.08 | 0.08 | 0.12 | 0.13 | **PASSED** |
+| **Isolation Forest ML** | `15.0 ms` | 7.38 | 9.09 | 8.78 | 10.76 | 12.52 | **PASSED** |
+| **Rule Engine & Sigmoid Fusion** | `5.0 ms` | 0.03 | 0.06 | 0.05 | 0.08 | 0.10 | **PASSED** |
+| **Persistence & Audit Chaining** | `10.0 ms` | 2.46 | 9.02 | 5.69 | 33.59 | 52.54 | **EXCEEDED** |
+| **End-to-End Gateway Pipeline** | `50.0 ms` | 11.33 | 18.25 | 15.12 | 42.46 | 60.86 | **PASSED** |
 
 ---
 
@@ -30,8 +30,8 @@
 
 | Concurrency (Clients) | Total Requests | Throughput (RPS) | Median (ms) | p95 (ms) | p99 (ms) | SLA Compliance |
 |---|---|---|---|---|---|---|
-| **10 Workers** | 50 | **82.9 req/s** | 7.09 | 10.47 | 12.34 | **PASSED** |
-| **25 Workers** | 50 | **78.7 req/s** | 8.07 | 16.75 | 21.93 | **PASSED** |
+| **10 Workers** | 50 | **55.3 req/s** | 10.46 | 14.22 | 34.98 | **PASSED** |
+| **25 Workers** | 50 | **50.8 req/s** | 9.80 | 14.07 | 29.88 | **PASSED** |
 
 ---
 

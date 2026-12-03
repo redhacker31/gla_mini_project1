@@ -134,7 +134,7 @@ export default function AuditLedgerModal({ onClose, onNotify }) {
 
           {/* SHA-256 Chaining Formula Explainer */}
           <div className="sub-panel" style={{ padding: '0.9rem 1rem', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
-            <div style={{ color: '#9D174D', fontWeight: 700, marginBottom: '0.3rem' }}>
+            <div style={{ color: '#D4A373', fontWeight: 700, marginBottom: '0.3rem' }}>
               Sequential Merkle-Style Chaining Model:
             </div>
             <code style={{ color: 'var(--text-main)', fontWeight: 600 }}>
@@ -166,7 +166,7 @@ export default function AuditLedgerModal({ onClose, onNotify }) {
                 {auditLogs.length > 0 ? (
                   auditLogs.map((log) => (
                     <tr key={log.id}>
-                      <td><code style={{ color: '#E85D3F', fontWeight: 700 }}>#{log.id}</code></td>
+                      <td><code style={{ color: '#E4E4E7', fontWeight: 700 }}>#{log.id}</code></td>
                       <td>
                         <span className="badge badge-plum">
                           {log.action}

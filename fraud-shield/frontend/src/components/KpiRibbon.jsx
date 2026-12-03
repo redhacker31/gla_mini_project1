@@ -34,14 +34,14 @@ export default function KpiRibbon({ metrics, health }) {
       }}
     >
       {/* 1. Total Ingestion Volume */}
-      <div className="card kpi-card" style={{ padding: '1.15rem', borderTop: '3px solid var(--accent-coral)' }}>
+      <div className="card kpi-card" style={{ padding: '1.15rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
             Total Evaluated
           </span>
-          <Hash size={16} color="#E85D3F" />
+          <Hash size={15} color="#A1A1AA" />
         </div>
-        <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
+        <div className="tabular-nums" style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
           {total.toLocaleString()}
         </div>
         <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '0.3rem' }}>
@@ -50,82 +50,81 @@ export default function KpiRibbon({ metrics, health }) {
       </div>
 
       {/* 2. Low Risk Tier (Auto-Approved) */}
-      <div className="card kpi-card" style={{ padding: '1.15rem', borderLeft: '4px solid var(--tier-low)' }}>
+      <div className="card kpi-card" style={{ padding: '1.15rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Auto-Approved (Low)
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+            Auto-Approved
           </span>
-          <CheckCircle2 size={16} color="#059669" />
+          <CheckCircle2 size={15} color="#34D399" />
         </div>
-        <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--tier-low)', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
+        <div className="tabular-nums" style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--tier-low-bright)', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
           {approvalRate}%
         </div>
         <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.3rem', display: 'flex', justifyContent: 'space-between' }}>
-          <span>{approved} txns passed</span>
-          <span className="mono" style={{ color: 'var(--tier-low)', fontWeight: 600 }}>S(x) &lt; {lowT}</span>
+          <span>{approved} passed</span>
+          <span className="mono" style={{ color: 'var(--tier-low-bright)', fontWeight: 600 }}>S &lt; {lowT}</span>
         </div>
       </div>
 
       {/* 3. Medium Risk Tier (Step-Up OTP) */}
-      <div className="card kpi-card" style={{ padding: '1.15rem', borderLeft: '4px solid var(--tier-med)' }}>
+      <div className="card kpi-card" style={{ padding: '1.15rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Challenged (Med)
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+            Step-Up Challenged
           </span>
-          <AlertTriangle size={16} color="#D97706" />
+          <AlertTriangle size={15} color="#FBBF24" />
         </div>
-        <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--tier-med)', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
+        <div className="tabular-nums" style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--tier-med-bright)', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
           {challengeRate}%
         </div>
         <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.3rem', display: 'flex', justifyContent: 'space-between' }}>
-          <span>{challenged} OTP challenges</span>
-          <span className="mono" style={{ color: 'var(--tier-med)', fontWeight: 600 }}>{lowT} &le; S &lt; {highT}</span>
+          <span>{challenged} OTP prompts</span>
+          <span className="mono" style={{ color: 'var(--tier-med-bright)', fontWeight: 600 }}>{lowT}–{highT}</span>
         </div>
       </div>
 
       {/* 4. High Risk Tier (Blocked) */}
-      <div className="card kpi-card" style={{ padding: '1.15rem', borderLeft: '4px solid var(--tier-high)' }}>
+      <div className="card kpi-card" style={{ padding: '1.15rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Frozen / Blocked
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+            Blocked Threats
           </span>
-          <ShieldAlert size={16} color="#DC2626" />
+          <ShieldAlert size={15} color="#F87171" />
         </div>
-        <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--tier-high)', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
+        <div className="tabular-nums" style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--tier-high-bright)', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
           {blockRate}%
         </div>
         <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.3rem', display: 'flex', justifyContent: 'space-between' }}>
-          <span>{blocked} attacks thwarted</span>
-          <span className="mono" style={{ color: 'var(--tier-high)', fontWeight: 600 }}>S(x) &ge; {highT}</span>
+          <span>{blocked} frozen</span>
+          <span className="mono" style={{ color: 'var(--tier-high-bright)', fontWeight: 600 }}>S &ge; {highT}</span>
         </div>
       </div>
 
       {/* 5. Latency Telemetry */}
-      <div className="card kpi-card" style={{ padding: '1.15rem', borderTop: '3px solid var(--accent-berry)' }}>
+      <div className="card kpi-card" style={{ padding: '1.15rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
             p95 Latency SLA
           </span>
-          <Zap size={16} color="#BE185D" />
+          <Zap size={15} color="#D4A373" />
         </div>
-        <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--accent-berry)', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
+        <div className="tabular-nums" style={{ fontSize: '1.8rem', fontWeight: 700, color: '#D4A373', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
           {p95Latency} ms
         </div>
-        <div style={{ fontSize: '0.74rem', color: 'var(--tier-low)', fontWeight: 600, marginTop: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-          <CheckCircle2 size={12} />
-          <span>&lt;50ms SLA (avg: {avgLatency}ms)</span>
+        <div style={{ fontSize: '0.74rem', color: 'var(--tier-low-bright)', fontWeight: 500, marginTop: '0.3rem' }}>
+          &lt;50ms budget · avg {avgLatency}ms
         </div>
       </div>
 
       {/* 6. Cryptographic Audit Ledger Height */}
-      <div className="card kpi-card" style={{ padding: '1.15rem', borderTop: '3px solid var(--tier-low)' }}>
+      <div className="card kpi-card" style={{ padding: '1.15rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
             Audit Hash Chain
           </span>
-          <ShieldCheck size={16} color="#059669" />
+          <ShieldCheck size={15} color="#34D399" />
         </div>
-        <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
+        <div className="tabular-nums" style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '0.35rem', fontFamily: 'var(--font-display)' }}>
           #{auditHeight}
         </div>
         <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginTop: '0.3rem' }}>

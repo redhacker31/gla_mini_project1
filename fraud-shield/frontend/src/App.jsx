@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Activity, Smartphone, Compass, ShieldCheck } from 'lucide-react';
+import { Activity, Smartphone, Compass, ShieldCheck, Box, Bot, Bookmark } from 'lucide-react';
+import { useAuth } from './context/AuthContext';
+import LoginPortal3D from './components/LoginPortal3D';
 import Navbar from './components/Navbar';
 import KpiRibbon from './components/KpiRibbon';
 import RiskDistributionChart from './components/RiskDistributionChart';
@@ -8,6 +10,9 @@ import TransactionEvaluator from './components/TransactionEvaluator';
 import LiveTransactionFeed from './components/LiveTransactionFeed';
 import ExplainabilityStudio from './components/ExplainabilityStudio';
 import SecurityPolicyCenter from './components/SecurityPolicyCenter';
+import FraudShield3DScene from './components/FraudShield3DScene';
+import GeminiCopilotPanel from './components/GeminiCopilotPanel';
+import AnalystWorkspacePanel from './components/AnalystWorkspacePanel';
 import OtpModal from './components/OtpModal';
 import AuditLedgerModal from './components/AuditLedgerModal';
 import PerformanceBenchmarkModal from './components/PerformanceBenchmarkModal';
@@ -21,6 +26,11 @@ import {
 } from './services/api';
 
 export default function App() {
+  const { user, authReady } = useAuth();
+  const [showLoginPortal, setShowLoginPortal] = useState(true);
+  const [hasEnteredManually, setHasEnteredManually] = useState(false);
+  const [localAnalyst, setLocalAnalyst] = useState(null);
+
   const [activeTab, setActiveTab] = useState('overview');
   const [health, setHealth] = useState({ status: 'checking' });
   const [metrics, setMetrics] = useState(null);
@@ -51,7 +61,13 @@ export default function App() {
     }, 4500);
   }, []);
 
-  // Fetch all live dashboard data
+  // Automatically enter the console when a signed-in user session restores
+  useEffect(() => {
+    if (authReady && user && !hasEnteredManually) {
+      setShowLoginPortal(false);
+    }
+  }, [authReady, user, hasEnteredManually]);
+
   const refreshData = useCallback(async (showLoading = false) => {
     if (showLoading) setLoading(true);
     try {
@@ -75,20 +91,18 @@ export default function App() {
     }
   }, []);
 
-  // Initial load
   useEffect(() => {
     refreshData(true);
   }, [refreshData]);
 
-  // Live Auto-Polling Interval (pauses when browser tab is hidden)
   useEffect(() => {
-    if (!autoRefresh) return;
+    if (!autoRefresh || showLoginPortal) return;
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
       refreshData(false);
     }, 4000);
     return () => clearInterval(interval);
-  }, [autoRefresh, refreshData]);
+  }, [autoRefresh, showLoginPortal, refreshData]);
 
   const handleOpenOtpModal = (sessionId, txnId) => {
     setOtpModal({ isOpen: true, sessionId, txnId });
@@ -125,15 +139,33 @@ export default function App() {
     }
   };
 
+  if (showLoginPortal) {
+    return (
+      <LoginPortal3D
+        onEnterConsole={(analystSession) => {
+          if (analystSession?.email) {
+            setLocalAnalyst(analystSession);
+          }
+          setHasEnteredManually(true);
+          setShowLoginPortal(false);
+        }}
+        onNotify={notify}
+      />
+    );
+  }
+
   const pendingCount = metrics?.challenge_count ?? 0;
   const flaggedCount = metrics?.blocked_count ?? 0;
+  const alertTotal = pendingCount + flaggedCount;
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* Top Navigation Bar */}
+      {/* Clean Single-Row Top Bar */}
       <Navbar
         health={health}
         loading={loading}
+        localAnalyst={localAnalyst}
+        onClearLocalAnalyst={() => setLocalAnalyst(null)}
         onRefresh={() => refreshData(true)}
         autoRefresh={autoRefresh}
         setAutoRefresh={setAutoRefresh}
@@ -141,34 +173,66 @@ export default function App() {
         onOpenBenchmarkModal={() => setBenchmarkModalOpen(true)}
         onSeedDemo={handleSeedDemo}
         seedingDemo={seedingDemo}
+        onOpenLoginPortal={() => {
+          setHasEnteredManually(true);
+          setShowLoginPortal(true);
+        }}
+        onNotify={notify}
       />
 
-      {/* Main Dashboard Workspace */}
+      {/* Main Cybersecurity Command Workspace */}
       <main className="container">
-        {/* Workspace Navigation Tabs */}
+        {/* Command Context Hero Strip */}
+        <section className="cyber-hero-strip">
+          <div>
+            <h1 className="cyber-hero-title">
+              Real-Time Payment Defense &amp; Anomaly Operations
+            </h1>
+            <div className="cyber-hero-meta">
+              <span>Micro-Transactions &lt; ₹1,000</span>
+              <span aria-hidden="true">·</span>
+              <span>Isolation Forest ML Core</span>
+              <span aria-hidden="true">·</span>
+              <span>Step-Up OTP Friction</span>
+              <span aria-hidden="true">·</span>
+              <span>DPDP Act 2023 Compliant</span>
+            </div>
+          </div>
+
+          <div
+            className="mono"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '1.1rem',
+              fontSize: '0.78rem',
+              color: 'var(--text-muted)',
+              flexWrap: 'wrap',
+            }}
+          >
+            <span>
+              Low &lt; <strong style={{ color: '#34D399' }}>{(health?.risk_thresholds?.low ?? 0.45).toFixed(2)}</strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Block &ge; <strong style={{ color: '#F87171' }}>{(health?.risk_thresholds?.high ?? 0.80).toFixed(2)}</strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Active Alerts: <strong style={{ color: alertTotal > 0 ? '#FBBF24' : '#34D399' }}>{alertTotal}</strong>
+            </span>
+          </div>
+        </section>
+
+        {/* Segmented Workspace Navigation */}
         <nav className="workspace-tabs" aria-label="Primary sections">
           <button
             type="button"
             className={`workspace-tab ${activeTab === 'overview' ? 'active' : ''}`}
             onClick={() => setActiveTab('overview')}
           >
-            <Activity size={16} />
-            <span>SOC Live Monitor</span>
-            {(pendingCount > 0 || flaggedCount > 0) && (
-              <span
-                style={{
-                  background: activeTab === 'overview' ? 'rgba(255, 255, 255, 0.24)' : 'var(--tier-med-bg)',
-                  color: activeTab === 'overview' ? '#FFFFFF' : 'var(--tier-med)',
-                  border: activeTab === 'overview' ? 'none' : '1px solid var(--tier-med-border)',
-                  padding: '0.08rem 0.5rem',
-                  borderRadius: '999px',
-                  fontSize: '0.68rem',
-                  fontWeight: 700,
-                }}
-              >
-                {pendingCount + flaggedCount} alerts
-              </span>
-            )}
+            <Activity size={15} />
+            <span>SOC Monitor{alertTotal > 0 ? ` (${alertTotal})` : ''}</span>
           </button>
 
           <button
@@ -176,8 +240,8 @@ export default function App() {
             className={`workspace-tab ${activeTab === 'sandbox' ? 'active' : ''}`}
             onClick={() => setActiveTab('sandbox')}
           >
-            <Smartphone size={16} />
-            <span>UPI Payment Sandbox</span>
+            <Smartphone size={15} />
+            <span>Payment Sandbox</span>
           </button>
 
           <button
@@ -185,23 +249,8 @@ export default function App() {
             className={`workspace-tab ${activeTab === 'explain' ? 'active' : ''}`}
             onClick={() => setActiveTab('explain')}
           >
-            <Compass size={16} />
-            <span>Explainability &amp; What-If Lab</span>
-            {selectedTxnForExplain && (
-              <span
-                style={{
-                  background: activeTab === 'explain' ? 'rgba(255, 255, 255, 0.24)' : 'var(--accent-plum-tint)',
-                  color: activeTab === 'explain' ? '#FFFFFF' : 'var(--accent-plum)',
-                  border: activeTab === 'explain' ? 'none' : '1px solid var(--accent-plum-border)',
-                  padding: '0.08rem 0.5rem',
-                  borderRadius: '999px',
-                  fontSize: '0.68rem',
-                  fontWeight: 700,
-                }}
-              >
-                Txn Loaded
-              </span>
-            )}
+            <Compass size={15} />
+            <span>Explainability Lab</span>
           </button>
 
           <button
@@ -209,8 +258,35 @@ export default function App() {
             className={`workspace-tab ${activeTab === 'security' ? 'active' : ''}`}
             onClick={() => setActiveTab('security')}
           >
-            <ShieldCheck size={16} />
-            <span>Security &amp; Blacklist Policy</span>
+            <ShieldCheck size={15} />
+            <span>Policy &amp; Blacklist</span>
+          </button>
+
+          <button
+            type="button"
+            className={`workspace-tab ${activeTab === 'vault3d' ? 'active' : ''}`}
+            onClick={() => setActiveTab('vault3d')}
+          >
+            <Box size={15} />
+            <span>3D Threat Vault</span>
+          </button>
+
+          <button
+            type="button"
+            className={`workspace-tab ${activeTab === 'copilot' ? 'active' : ''}`}
+            onClick={() => setActiveTab('copilot')}
+          >
+            <Bot size={15} />
+            <span>AI SOC Copilot</span>
+          </button>
+
+          <button
+            type="button"
+            className={`workspace-tab ${activeTab === 'workspace' ? 'active' : ''}`}
+            onClick={() => setActiveTab('workspace')}
+          >
+            <Bookmark size={15} />
+            <span>Watchlist &amp; Archive</span>
           </button>
         </nav>
 
@@ -272,9 +348,27 @@ export default function App() {
             onNotify={notify}
           />
         )}
+
+        {/* TAB 5: Three.js 3D Threat Topology Vault */}
+        {activeTab === 'vault3d' && (
+          <FraudShield3DScene
+            transactions={transactions}
+            metrics={metrics}
+          />
+        )}
+
+        {/* TAB 6: Multi-Turn Gemini SOC Copilot & Google Search Threat Intel */}
+        {activeTab === 'copilot' && (
+          <GeminiCopilotPanel onNotify={notify} />
+        )}
+
+        {/* TAB 7: Analyst Watchlist (Firestore) & Persistent SOC Archive */}
+        {activeTab === 'workspace' && (
+          <AnalystWorkspacePanel onNotify={notify} />
+        )}
       </main>
 
-      {/* Transaction Detail & Analyst Review Modal */}
+      {/* Modals */}
       {inspectedTxn && (
         <TransactionDetailModal
           transaction={inspectedTxn}
@@ -286,7 +380,6 @@ export default function App() {
         />
       )}
 
-      {/* Step-Up OTP Verification Modal */}
       {otpModal.isOpen && (
         <OtpModal
           sessionId={otpModal.sessionId}
@@ -297,7 +390,6 @@ export default function App() {
         />
       )}
 
-      {/* Cryptographic Audit Ledger Modal */}
       {auditModalOpen && (
         <AuditLedgerModal
           onClose={() => setAuditModalOpen(false)}
@@ -305,7 +397,6 @@ export default function App() {
         />
       )}
 
-      {/* Sub-50ms SLA Benchmark Modal */}
       {benchmarkModalOpen && (
         <PerformanceBenchmarkModal
           onClose={() => setBenchmarkModalOpen(false)}
@@ -313,37 +404,32 @@ export default function App() {
         />
       )}
 
-      {/* Warm High-Contrast Toast Notification */}
+      {/* High-Contrast Carbon Toast Notification */}
       {notification && (
         <div
           style={{
             position: 'fixed',
             bottom: '1.5rem',
             right: '1.5rem',
-            padding: '0.85rem 1.25rem',
-            borderRadius: '10px',
-            background:
-              notification.type === 'success'
-                ? '#ECFDF5'
-                : notification.type === 'error'
-                ? '#FEF2F2'
-                : '#FFF1ED',
+            padding: '0.8rem 1.15rem',
+            borderRadius: '8px',
+            background: '#161619',
             border: `1px solid ${
               notification.type === 'success'
-                ? '#A7F3D0'
+                ? 'rgba(16, 185, 129, 0.42)'
                 : notification.type === 'error'
-                ? '#FECACA'
-                : '#FBC7BA'
+                ? 'rgba(220, 38, 38, 0.45)'
+                : 'rgba(212, 163, 115, 0.42)'
             }`,
             color:
               notification.type === 'success'
-                ? '#059669'
+                ? '#34D399'
                 : notification.type === 'error'
-                ? '#DC2626'
-                : '#D14628',
+                ? '#F87171'
+                : '#E5B98A',
             fontWeight: 600,
             fontSize: '0.825rem',
-            boxShadow: 'var(--shadow-md)',
+            boxShadow: 'var(--shadow-lg)',
             zIndex: 999,
             display: 'flex',
             alignItems: 'center',
@@ -355,22 +441,32 @@ export default function App() {
         </div>
       )}
 
-      {/* Footer */}
+      {/* Quiet Editorial Footer */}
       <footer
         style={{
           marginTop: 'auto',
           borderTop: '1px solid var(--border-color)',
-          padding: '1.25rem 2rem',
-          textAlign: 'center',
-          fontSize: '0.8rem',
-          color: 'var(--text-muted)',
+          padding: '1.15rem 2rem',
+          fontSize: '0.78rem',
+          color: 'var(--text-dim)',
           background: 'var(--bg-secondary)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', maxWidth: '1380px', margin: '0 auto' }}>
-          <span><strong style={{ color: 'var(--text-main)' }}>Fraud Shield</strong> • Edge-Compatible Real-Time Anomaly Detection</span>
-          <span>B.Tech CSE AIML Capstone Project • GLA University • Team 40</span>
-          <span>DPDP Act 2023 Compliant • Sub-50ms SLA Guaranteed</span>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
+            maxWidth: '1400px',
+            margin: '0 auto',
+          }}
+        >
+          <span>
+            <strong style={{ color: 'var(--text-main)' }}>Fraud Shield</strong> · Real-Time Payment Anomaly Defense
+          </span>
+          <span>B.Tech CSE AIML Capstone · GLA University · Team 40</span>
+          <span>DPDP Act 2023 Compliant · Sub-50ms SLA</span>
         </div>
       </footer>
     </div>

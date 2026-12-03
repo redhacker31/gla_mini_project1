@@ -1,9 +1,29 @@
 /**
  * Fraud Shield Frontend API Client Service
- * Connects the React dashboard to the FastAPI backend gateway.
+ * Connects the React dashboard to the Fraud Shield backend gateway,
+ * persistent SOC archive endpoints, and server-side Gemini AI services.
  */
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 const ADMIN_API_KEY = import.meta.env.VITE_ADMIN_API_KEY || 'fraud-shield-local-admin-key-2026';
+
+let authTokenProvider = null;
+
+/**
+ * Register an in-memory Firebase ID token provider (never stored in localStorage).
+ */
+export function setAuthTokenProvider(providerFn) {
+  authTokenProvider = providerFn;
+}
+
+async function getOptionalAuthHeader() {
+  if (typeof authTokenProvider !== 'function') return {};
+  try {
+    const token = await authTokenProvider();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
 
 function privilegedHeaders() {
   return {
@@ -12,12 +32,14 @@ function privilegedHeaders() {
 }
 
 /**
- * Helper to execute fetch requests with json handling and error propagation
+ * Helper to execute fetch requests with json handling, optional Bearer auth, and error propagation
  */
 async function apiRequest(endpoint, options = {}) {
   const url = `${API_BASE_URL}${endpoint}`;
+  const authHeader = await getOptionalAuthHeader();
   const defaultHeaders = {
     'Content-Type': 'application/json',
+    ...authHeader,
   };
 
   const response = await fetch(url, {
@@ -41,18 +63,11 @@ async function apiRequest(endpoint, options = {}) {
 }
 
 /**
- * Health check and ML/DB telemetry status
+ * Health check and ML telemetry status
  */
 export async function fetchHealthStatus() {
   try {
-    let response;
-    try {
-      response = await fetch(`${API_BASE_URL}/health`);
-    } catch {
-      // Fallback directly to localhost:8000 if dev proxy is bypassed
-      response = await fetch(`http://127.0.0.1:8000/api/v1/health`);
-    }
-
+    const response = await fetch(`${API_BASE_URL}/health`);
     if (!response.ok) {
       throw new Error(`Server returned HTTP ${response.status}`);
     }
@@ -65,9 +80,6 @@ export async function fetchHealthStatus() {
   }
 }
 
-/**
- * Fetch live system telemetry metrics (counts, rates, risk distribution, p95 latency)
- */
 export async function fetchDashboardMetrics() {
   try {
     return await apiRequest('/dashboard/metrics');
@@ -77,10 +89,6 @@ export async function fetchDashboardMetrics() {
   }
 }
 
-/**
- * Real-time transaction risk evaluation
- * Sends payload to POST /api/v1/transactions/evaluate
- */
 export async function evaluateTransaction(transactionData) {
   return await apiRequest('/transactions/evaluate', {
     method: 'POST',
@@ -88,9 +96,6 @@ export async function evaluateTransaction(transactionData) {
   });
 }
 
-/**
- * Fetch recently evaluated transactions from SQLite persistence
- */
 export async function fetchTransactions(limit = 50, userId = null, status = null, riskTier = null) {
   try {
     let endpoint = `/transactions?limit=${limit}`;
@@ -104,16 +109,10 @@ export async function fetchTransactions(limit = 50, userId = null, status = null
   }
 }
 
-/**
- * Fetch single transaction details by transaction ID
- */
 export async function fetchTransaction(txnId) {
   return await apiRequest(`/transactions/${encodeURIComponent(txnId)}`);
 }
 
-/**
- * Submit Fraud Analyst manual review override for a transaction
- */
 export async function reviewTransaction(txnId, decision, analystNote = '', blacklistRecipient = false) {
   return await apiRequest(`/transactions/${encodeURIComponent(txnId)}/review`, {
     method: 'POST',
@@ -126,9 +125,6 @@ export async function reviewTransaction(txnId, decision, analystNote = '', black
   });
 }
 
-/**
- * Verify cryptographic append-only audit hash chain integrity
- */
 export async function verifyAuditLedger() {
   try {
     return await apiRequest('/transactions/audit/verify');
@@ -141,9 +137,6 @@ export async function verifyAuditLedger() {
   }
 }
 
-/**
- * List audit log records
- */
 export async function fetchAuditLogs(limit = 20, entityId = null) {
   try {
     let endpoint = `/transactions/audit/logs?limit=${limit}`;
@@ -157,9 +150,6 @@ export async function fetchAuditLogs(limit = 20, entityId = null) {
   }
 }
 
-/**
- * Verify candidate 6-digit OTP
- */
 export async function verifyOtp(sessionId, otp) {
   return await apiRequest('/auth/verify-otp', {
     method: 'POST',
@@ -167,9 +157,6 @@ export async function verifyOtp(sessionId, otp) {
   });
 }
 
-/**
- * Resend fresh Step-Up OTP
- */
 export async function resendOtp(sessionId) {
   return await apiRequest('/auth/resend-otp', {
     method: 'POST',
@@ -177,23 +164,14 @@ export async function resendOtp(sessionId) {
   });
 }
 
-/**
- * Inspect Step-Up OTP Challenge Session State
- */
 export async function fetchOtpSession(sessionId) {
   return await apiRequest(`/auth/session/${encodeURIComponent(sessionId)}`);
 }
 
-/**
- * Sandbox helper: Retrieve latest dispatched OTP for testing
- */
 export async function fetchLatestOtp(sessionId) {
   return await apiRequest(`/auth/latest-otp/${encodeURIComponent(sessionId)}`);
 }
 
-/**
- * Query Background Simulation Status
- */
 export async function fetchSimulationStatus() {
   try {
     return await apiRequest('/simulation/status');
@@ -203,9 +181,6 @@ export async function fetchSimulationStatus() {
   }
 }
 
-/**
- * Start Background Streaming Simulation
- */
 export async function startSimulation(config = {}) {
   return await apiRequest('/simulation/start', {
     method: 'POST',
@@ -217,18 +192,12 @@ export async function startSimulation(config = {}) {
   });
 }
 
-/**
- * Stop Background Streaming Simulation
- */
 export async function stopSimulation() {
   return await apiRequest('/simulation/stop', {
     method: 'POST',
   });
 }
 
-/**
- * Trigger On-Demand Adversarial or Routine Attack Scenario
- */
 export async function triggerScenario(scenario, userId = 'user_sim_test', count = 3) {
   return await apiRequest('/simulation/trigger-scenario', {
     method: 'POST',
@@ -240,9 +209,6 @@ export async function triggerScenario(scenario, userId = 'user_sim_test', count 
   });
 }
 
-/**
- * Run real-time what-if parametric sensitivity simulation
- */
 export async function fetchWhatIfAnalysis(params) {
   return await apiRequest('/explainability/what-if', {
     method: 'POST',
@@ -250,16 +216,10 @@ export async function fetchWhatIfAnalysis(params) {
   });
 }
 
-/**
- * Fetch full explainability report for a persisted transaction by ID
- */
 export async function fetchTransactionExplanation(txnId) {
   return await apiRequest(`/explainability/transaction/${encodeURIComponent(txnId)}`);
 }
 
-/**
- * Compute explainability report for an unpersisted transaction payload
- */
 export async function explainTransactionPayload(payload) {
   return await apiRequest('/explainability/explain-transaction', {
     method: 'POST',
@@ -267,9 +227,6 @@ export async function explainTransactionPayload(payload) {
   });
 }
 
-/**
- * Retrieve latest performance benchmark report
- */
 export async function fetchBenchmarkReport() {
   try {
     return await apiRequest('/system/benchmark/latest');
@@ -279,9 +236,6 @@ export async function fetchBenchmarkReport() {
   }
 }
 
-/**
- * Trigger live on-demand SLA latency & concurrency benchmark
- */
 export async function runBenchmark(iterations = 30, concurrencyLevels = [10, 25]) {
   return await apiRequest('/system/benchmark/run', {
     method: 'POST',
@@ -292,23 +246,14 @@ export async function runBenchmark(iterations = 30, concurrencyLevels = [10, 25]
   });
 }
 
-/**
- * Retrieve active security controls posture
- */
 export async function fetchSecurityStatus() {
   return await apiRequest('/system/security/status');
 }
 
-/**
- * Retrieve active blacklisted VPAs and live risk thresholds
- */
 export async function fetchBlacklistAndPolicy() {
   return await apiRequest('/system/security/blacklist');
 }
 
-/**
- * Add a recipient VPA to the live Risk Engine blacklist
- */
 export async function addBlacklistVpa(vpa, reason = 'Added via Security Console') {
   return await apiRequest('/system/security/blacklist', {
     method: 'POST',
@@ -317,9 +262,6 @@ export async function addBlacklistVpa(vpa, reason = 'Added via Security Console'
   });
 }
 
-/**
- * Remove a recipient VPA from the live Risk Engine blacklist
- */
 export async function removeBlacklistVpa(vpa) {
   return await apiRequest(`/system/security/blacklist/${encodeURIComponent(vpa)}`, {
     method: 'DELETE',
@@ -327,9 +269,6 @@ export async function removeBlacklistVpa(vpa) {
   });
 }
 
-/**
- * Tune composite risk tier boundaries
- */
 export async function updateRiskThresholds(thresholdLow, thresholdHigh) {
   return await apiRequest('/system/security/thresholds', {
     method: 'PATCH',
@@ -341,9 +280,6 @@ export async function updateRiskThresholds(thresholdLow, thresholdHigh) {
   });
 }
 
-/**
- * Generate HMAC-SHA256 gateway signature for sandbox testing
- */
 export async function generateHmacSignature(payload) {
   return await apiRequest('/system/security/generate-signature', {
     method: 'POST',
@@ -351,9 +287,6 @@ export async function generateHmacSignature(payload) {
   });
 }
 
-/**
- * Verify HMAC-SHA256 gateway signature against backend
- */
 export async function verifyHmacSignature(payload, signature, timestamp) {
   return await apiRequest('/system/security/verify-signature', {
     method: 'POST',
@@ -365,11 +298,54 @@ export async function verifyHmacSignature(payload, signature, timestamp) {
   });
 }
 
-/**
- * Seed realistic sample micro-transactions for immediate prototype demonstration
- */
 export async function seedDemoTraffic() {
   return await apiRequest('/system/security/demo/seed', {
     method: 'POST',
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Authenticated Persistent SOC Archive Endpoints
+// ---------------------------------------------------------------------------
+export async function fetchArchivedTransactions(limit = 50, scope = 'all') {
+  return await apiRequest(`/archive/transactions?limit=${limit}&scope=${encodeURIComponent(scope)}`);
+}
+
+export async function fetchArchivedReviews(limit = 30) {
+  return await apiRequest(`/archive/reviews?limit=${limit}`);
+}
+
+export async function fetchArchivedPolicy() {
+  return await apiRequest('/archive/policy');
+}
+
+// ---------------------------------------------------------------------------
+// Server-Side Gemini SOC Copilot & Google Search Threat Intelligence
+// ---------------------------------------------------------------------------
+export async function fetchGeminiModels() {
+  return await apiRequest('/ai/models');
+}
+
+export async function sendCopilotChat({
+  messages,
+  model = 'gemini-4-hydrogen',
+  useSearchGrounding = false,
+  includeTelemetry = true,
+}) {
+  return await apiRequest('/ai/chat', {
+    method: 'POST',
+    body: JSON.stringify({
+      messages,
+      model,
+      use_search_grounding: useSearchGrounding,
+      include_telemetry: includeTelemetry,
+    }),
+  });
+}
+
+export async function searchThreatIntel(query) {
+  return await apiRequest('/ai/search-intel', {
+    method: 'POST',
+    body: JSON.stringify({ query }),
   });
 }

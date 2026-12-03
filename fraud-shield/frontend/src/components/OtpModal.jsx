@@ -226,7 +226,7 @@ export default function OtpModal({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <Smartphone size={17} color="#E85D3F" />
+                <Smartphone size={17} color="#D4A373" />
                 <div>
                   <div style={{ color: 'var(--accent-coral-hover)', fontWeight: 700 }}>Simulated Telecom SMS Received</div>
                   <div style={{ color: 'var(--text-muted)' }}>
@@ -262,7 +262,7 @@ export default function OtpModal({
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: '#BE185D',
+                    color: '#D4A373',
                     fontSize: '0.73rem',
                     fontWeight: 600,
                     cursor: 'pointer',

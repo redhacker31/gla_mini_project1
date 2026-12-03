@@ -30,43 +30,43 @@ export default class ErrorBoundary extends React.Component {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            background: '#FAF8F5',
-            color: '#1E1916',
+            background: '#09090B',
+            color: '#F4F4F5',
             padding: '2rem',
-            fontFamily: 'Inter, system-ui, sans-serif',
+            fontFamily: 'DM Sans, system-ui, sans-serif',
           }}
         >
           <div
             style={{
               maxWidth: '520px',
               width: '100%',
-              background: '#FFFFFF',
-              border: '1px solid #FECACA',
-              borderRadius: '14px',
+              background: '#161619',
+              border: '1px solid rgba(220, 38, 38, 0.36)',
+              borderRadius: '12px',
               padding: '2rem',
               textAlign: 'center',
-              boxShadow: '0 20px 40px rgba(44, 34, 24, 0.12)',
+              boxShadow: '0 24px 56px rgba(0, 0, 0, 0.65)',
             }}
           >
-            <ShieldAlert size={48} color="#DC2626" style={{ margin: '0 auto 1rem' }} />
-            <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: '#1E1916' }}>
+            <ShieldAlert size={48} color="#F87171" style={{ margin: '0 auto 1rem' }} />
+            <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: '#FAFAFA' }}>
               Dashboard UI Encountered an Error
             </h2>
-            <p style={{ color: '#5C5248', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+            <p style={{ color: '#A1A1AA', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
               The application recovered from an unexpected rendering exception. Reload the dashboard to restore active telemetry.
             </p>
             {this.state.error?.message && (
               <pre
                 style={{
-                  background: '#FEF2F2',
+                  background: 'rgba(220, 38, 38, 0.12)',
                   padding: '0.75rem',
                   borderRadius: '8px',
-                  color: '#DC2626',
+                  color: '#FCA5A5',
                   fontSize: '0.75rem',
                   textAlign: 'left',
                   overflowX: 'auto',
                   marginBottom: '1.5rem',
-                  border: '1px solid #FECACA',
+                  border: '1px solid rgba(220, 38, 38, 0.32)',
                 }}
               >
                 {this.state.error.message}
@@ -80,12 +80,12 @@ export default class ErrorBoundary extends React.Component {
                 alignItems: 'center',
                 gap: '0.5rem',
                 padding: '0.65rem 1.35rem',
-                background: '#E85D3F',
-                color: '#FFFFFF',
+                background: '#F4F4F5',
+                color: '#09090B',
                 border: 'none',
-                borderRadius: '8px',
+                borderRadius: '7px',
                 cursor: 'pointer',
-                fontWeight: 600,
+                fontWeight: 700,
               }}
             >
               <RefreshCw size={15} />

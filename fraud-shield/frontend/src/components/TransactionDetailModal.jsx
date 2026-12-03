@@ -108,8 +108,8 @@ export default function TransactionDetailModal({
               gap: '1rem',
               padding: '1.05rem',
               borderRadius: '10px',
-              background: '#FAF8F5',
-              border: `2px solid ${tierColor}`,
+              background: 'var(--bg-panel)',
+              border: `1px solid ${tierColor}`,
               marginBottom: '1.15rem',
             }}
           >
@@ -166,7 +166,7 @@ export default function TransactionDetailModal({
           >
             <div className="sub-panel" style={{ padding: '0.7rem 0.9rem' }}>
               <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontWeight: 600 }}>ML Anomaly Score (S_ml)</div>
-              <div className="mono" style={{ fontWeight: 800, color: '#BE185D', fontSize: '1rem' }}>{mlScore.toFixed(4)}</div>
+              <div className="mono" style={{ fontWeight: 800, color: '#D4A373', fontSize: '1rem' }}>{mlScore.toFixed(4)}</div>
             </div>
             <div className="sub-panel" style={{ padding: '0.7rem 0.9rem' }}>
               <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontWeight: 600 }}>Evaluation Latency</div>
@@ -243,7 +243,7 @@ export default function TransactionDetailModal({
           {canReview && (
             <div className="sub-panel" style={{ padding: '1rem' }}>
               <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <UserCheck size={15} color="#E85D3F" />
+                <UserCheck size={15} color="#34D399" />
                 <span>Fraud Analyst Manual Review &amp; Resolution</span>
               </div>
 

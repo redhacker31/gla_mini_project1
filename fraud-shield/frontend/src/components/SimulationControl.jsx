@@ -72,7 +72,7 @@ export default function SimulationControl({
     <div className="card" style={{ marginBottom: '1.5rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
         <div className="card-title" style={{ margin: 0 }}>
-          <Activity size={18} color="#E85D3F" />
+          <Activity size={18} color="#DC2626" />
           <span>Simulation &amp; Adversarial Attack Streaming Center</span>
         </div>
 
@@ -191,7 +191,7 @@ export default function SimulationControl({
             className="btn btn-outline"
             style={{ justifyContent: 'flex-start', padding: '0.7rem 0.9rem' }}
           >
-            <Users size={16} color="#E85D3F" />
+            <Users size={16} color="#D4A373" />
             <div style={{ textAlign: 'left' }}>
               <div style={{ color: 'var(--text-main)', fontSize: '0.82rem', fontWeight: 700 }}>Mule Smurfing</div>
               <div style={{ color: 'var(--text-dim)', fontSize: '0.7rem', fontWeight: 500 }}>Structured micro-transfers</div>
@@ -217,7 +217,7 @@ export default function SimulationControl({
             className="btn btn-outline"
             style={{ justifyContent: 'flex-start', padding: '0.7rem 0.9rem' }}
           >
-            <TrendingUp size={16} color="#BE185D" />
+            <TrendingUp size={16} color="#D4A373" />
             <div style={{ textAlign: 'left' }}>
               <div style={{ color: 'var(--text-main)', fontSize: '0.82rem', fontWeight: 700 }}>Amount Spike</div>
               <div style={{ color: 'var(--text-dim)', fontSize: '0.7rem', fontWeight: 500 }}>10x baseline deviation</div>
@@ -253,7 +253,7 @@ export default function SimulationControl({
               <div
                 key={idx}
                 style={{
-                  background: '#FFFFFF',
+                  background: 'var(--bg-card)',
                   padding: '0.45rem 0.7rem',
                   borderRadius: '8px',
                   border: '1px solid var(--border-color)',

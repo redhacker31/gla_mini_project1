@@ -65,6 +65,9 @@ class Settings(BaseSettings):
             or self.ADMIN_API_KEY == DEFAULT_ADMIN_API_KEY
         )
 
+    # Optional External AI Integration
+    GEMINI_API_KEY: str = ""
+
     # CORS settings
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:5173",

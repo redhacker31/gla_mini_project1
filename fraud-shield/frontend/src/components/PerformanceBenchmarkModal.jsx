@@ -73,7 +73,7 @@ export default function PerformanceBenchmarkModal({ onClose, onNotify }) {
       {
         label: 'Measured p95 (ms)',
         data: components.map((c) => c.p95_ms),
-        backgroundColor: '#E85D3F',
+        backgroundColor: '#D4A373',
         borderRadius: 6,
       },
       {
@@ -91,17 +91,19 @@ export default function PerformanceBenchmarkModal({ onClose, onNotify }) {
     plugins: {
       legend: {
         position: 'top',
-        labels: { color: '#5C5248', font: { size: 11, weight: '600' } },
+        labels: { color: '#A1A1AA', font: { size: 11, weight: '600' } },
       },
       tooltip: {
-        backgroundColor: '#1E1916',
-        titleColor: '#FAF8F5',
-        bodyColor: '#FAF8F5',
+        backgroundColor: '#111113',
+        titleColor: '#F4F4F5',
+        bodyColor: '#D4D4D8',
+        borderColor: '#38383E',
+        borderWidth: 1,
       },
     },
     scales: {
-      x: { ticks: { color: '#5C5248', font: { size: 10 } }, grid: { display: false } },
-      y: { ticks: { color: '#5C5248', font: { size: 10 } }, grid: { color: '#EFEAE1' } },
+      x: { ticks: { color: '#A1A1AA', font: { size: 10 } }, grid: { display: false } },
+      y: { ticks: { color: '#A1A1AA', font: { size: 10 } }, grid: { color: '#27272A' } },
     },
   };
 
@@ -115,7 +117,7 @@ export default function PerformanceBenchmarkModal({ onClose, onNotify }) {
       <div className="modal-content" style={{ maxWidth: '880px' }}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-            <Zap size={20} color="#BE185D" />
+            <Zap size={20} color="#D4A373" />
             <h3 style={{ margin: 0, fontSize: '1.08rem', color: 'var(--text-main)', fontWeight: 700 }}>
               Sub-50ms SLA Concurrency &amp; Latency Profiler
             </h3>
@@ -159,7 +161,7 @@ export default function PerformanceBenchmarkModal({ onClose, onNotify }) {
 
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>Measured End-to-End p95</div>
-              <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#BE185D', fontFamily: 'var(--font-display)' }}>
+              <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#D4A373', fontFamily: 'var(--font-display)' }}>
                 {p95.toFixed(2)} ms
               </div>
               <div style={{ fontSize: '0.72rem', color: 'var(--tier-low)', fontWeight: 600 }}>
@@ -210,7 +212,7 @@ export default function PerformanceBenchmarkModal({ onClose, onNotify }) {
                     <td style={{ fontWeight: 700, color: 'var(--text-main)' }}>{c.component}</td>
                     <td><code>&le; {c.budget_ms.toFixed(1)} ms</code></td>
                     <td className="mono" style={{ color: 'var(--text-dim)', fontSize: '0.75rem' }}>{c.min_ms.toFixed(2)} ms</td>
-                    <td className="mono" style={{ color: '#BE185D', fontWeight: 600, fontSize: '0.75rem' }}>{c.mean_ms.toFixed(2)} ms</td>
+                    <td className="mono" style={{ color: '#D4A373', fontWeight: 600, fontSize: '0.75rem' }}>{c.mean_ms.toFixed(2)} ms</td>
                     <td className="mono" style={{ color: 'var(--text-dim)', fontSize: '0.75rem' }}>{c.median_ms.toFixed(2)} ms</td>
                     <td className="mono" style={{ fontWeight: 800, color: c.sla_compliant ? 'var(--tier-low)' : 'var(--tier-high)' }}>
                       {c.p95_ms.toFixed(2)} ms
@@ -246,7 +248,7 @@ export default function PerformanceBenchmarkModal({ onClose, onNotify }) {
                     <span className="badge badge-low" style={{ fontSize: '0.65rem' }}>0% Errors</span>
                   </div>
 
-                  <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#E85D3F', margin: '0.2rem 0', fontFamily: 'var(--font-display)' }}>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#F4F4F5', margin: '0.2rem 0', fontFamily: 'var(--font-display)' }}>
                     {conc.throughput_rps} RPS
                   </div>
 

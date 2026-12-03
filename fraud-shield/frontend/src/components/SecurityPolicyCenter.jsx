@@ -242,7 +242,7 @@ export default function SecurityPolicyCenter({ onPolicyUpdated, onNotify }) {
         <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
             <div className="card-title" style={{ margin: 0 }}>
-              <Sliders size={18} color="#E85D3F" />
+              <Sliders size={18} color="#DC2626" />
               <span>3-Tier Risk Policy Threshold Tuner</span>
             </div>
             <button onClick={loadAll} disabled={loadingPolicy} className="btn btn-outline btn-sm">
@@ -355,7 +355,7 @@ export default function SecurityPolicyCenter({ onPolicyUpdated, onNotify }) {
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
             <div className="card-title" style={{ margin: 0 }}>
-              <Key size={18} color="#BE185D" />
+              <Key size={18} color="#D4A373" />
               <span>Gateway HMAC-SHA256 &amp; Anti-Replay Tester</span>
             </div>
             <span className="badge badge-plum">Constant-Time</span>
@@ -396,7 +396,7 @@ export default function SecurityPolicyCenter({ onPolicyUpdated, onNotify }) {
             >
               <div><strong>X-Timestamp:</strong> <code>{hmacResult.timestamp}</code></div>
               <div style={{ marginTop: '0.25rem' }}>
-                <strong>X-Signature:</strong> <code style={{ color: '#9D174D', fontWeight: 700 }}>{hmacResult.signature}</code>
+                <strong>X-Signature:</strong> <code style={{ color: '#D4A373', fontWeight: 700 }}>{hmacResult.signature}</code>
               </div>
             </div>
           )}
@@ -434,7 +434,7 @@ export default function SecurityPolicyCenter({ onPolicyUpdated, onNotify }) {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.78rem' }}>
             <div className="sub-panel" style={{ padding: '0.85rem' }}>
-              <div style={{ color: '#E85D3F', fontWeight: 700, marginBottom: '0.25rem' }}>
+              <div style={{ color: '#F4F4F5', fontWeight: 700, marginBottom: '0.25rem' }}>
                 DPDP Act 2023 Data Privacy
               </div>
               <div style={{ color: 'var(--text-muted)' }}>
@@ -444,7 +444,7 @@ export default function SecurityPolicyCenter({ onPolicyUpdated, onNotify }) {
             </div>
 
             <div className="sub-panel" style={{ padding: '0.85rem' }}>
-              <div style={{ color: '#BE185D', fontWeight: 700, marginBottom: '0.25rem' }}>
+              <div style={{ color: '#D4A373', fontWeight: 700, marginBottom: '0.25rem' }}>
                 Token Bucket Rate Limiting
               </div>
               <div style={{ color: 'var(--text-muted)' }}>
