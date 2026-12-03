@@ -1,8 +1,0 @@
-{
-  "name": "Fraud Shield",
-  "description": "Real-Time Anomaly Detection & Step-Up Authentication for Digital Micro-Transactions with 3D Threat Topology, Cloud SQL, Firebase Auth & Firestore, and Gemini SOC Copilot.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}

@@ -1,8 +1,80 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db, googleProvider, OperationType, handleFirestoreError } from '../lib/firebase';
+import { initializeApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  getDocFromServer,
+  setDoc,
+  updateDoc,
+  serverTimestamp,
+} from 'firebase/firestore';
 import { setAuthTokenProvider } from '../services/api';
+
+const firebaseConfig = {
+  projectId: 'angelic-grove-7f6jr',
+  appId: '1:916541311279:web:c72d4270f8febe5f3d79da',
+  apiKey: 'AIzaSyA0pdELRAfRg9_xD4FFMxpbVZKw5RuYI_Q',
+  authDomain: 'angelic-grove-7f6jr.firebaseapp.com',
+  firestoreDatabaseId: 'ai-studio-glaminiproject1-cb76d029-08dc-4677-b8e8-ce74d7bd985c',
+  storageBucket: 'angelic-grove-7f6jr.firebasestorage.app',
+  messagingSenderId: '916541311279',
+  measurementId: '',
+  oAuthClientId: '916541311279-gqk9qe5gvaonfpjbv44cfkasp5c2rme3.apps.googleusercontent.com',
+  recaptchaSiteKey: '',
+};
+
+export const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export const OperationType = Object.freeze({
+  CREATE: 'create',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  LIST: 'list',
+  GET: 'get',
+  WRITE: 'write',
+});
+
+export function handleFirestoreError(error, operationType, path) {
+  const errInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          displayName: provider.displayName,
+          email: provider.email,
+          photoUrl: provider.photoURL,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+async function testConnection() {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+testConnection();
 
 const AuthContext = createContext(null);
 

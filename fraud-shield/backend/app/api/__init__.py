@@ -2,13 +2,12 @@
 from fastapi import APIRouter
 from app.api.transactions import router as transactions_router
 from app.api.authentication import router as auth_router
-from app.api.dashboard import router as dashboard_router
+from app.api.dashboard import router as dashboard_router, archive_router
 from app.api.simulation import router as simulation_router
 from app.api.explainability import router as explainability_router
 from app.api.benchmark import router as benchmark_router
 from app.api.security import router as security_router
 from app.api.ai_copilot import router as ai_router
-from app.api.archive import router as archive_router
 
 api_router = APIRouter()
 
