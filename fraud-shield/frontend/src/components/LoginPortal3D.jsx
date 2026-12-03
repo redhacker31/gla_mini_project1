@@ -1,6 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Eye,
@@ -14,7 +12,6 @@ import {
   FileCheck2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { createCyberVisionRobot3D } from './CyberVisionRobot3D';
 
 function BrandBlueMark() {
   return (
@@ -67,8 +64,6 @@ function GoogleMarkSvg() {
 
 export default function LoginPortal3D({ onEnterConsole, onNotify }) {
   const { signInWithGoogle, signingIn, authError } = useAuth();
-  const canvasHostRef = useRef(null);
-  const pulseRef = useRef(0);
 
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [activeNav, setActiveNav] = useState('home');
@@ -97,7 +92,6 @@ export default function LoginPortal3D({ onEnterConsole, onNotify }) {
 
   const handleGoogleSSO = async () => {
     setFormError(null);
-    pulseRef.current = 1.25;
     try {
       const signedIn = await signInWithGoogle();
       if (signedIn) {
@@ -125,7 +119,6 @@ export default function LoginPortal3D({ onEnterConsole, onNotify }) {
     }
 
     setSubmitting(true);
-    pulseRef.current = 1.4;
 
     setTimeout(() => {
       setSubmitting(false);
@@ -148,256 +141,7 @@ export default function LoginPortal3D({ onEnterConsole, onNotify }) {
     setEmail('keshav.sharma@fraudshield.in');
     setPassword('FS-Analyst-2026');
     setFormError(null);
-    pulseRef.current = 0.85;
   };
-
-  useEffect(() => {
-    const container = canvasHostRef.current;
-    if (!container) return undefined;
-
-    const width = container.clientWidth || 720;
-    const height = container.clientHeight || 640;
-
-    const isSoftwareGl = (() => {
-      try {
-        const probe = document.createElement('canvas').getContext('webgl2');
-        if (!probe) return true;
-        const ext = probe.getExtension('WEBGL_debug_renderer_info');
-        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : probe.RENDERER;
-        const gpu = String(probe.getParameter(param) || '');
-        probe.getExtension('WEBGL_lose_context')?.loseContext();
-        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-      } catch {
-        return false;
-      }
-    })();
-
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: 'high-performance',
-      alpha: true,
-    });
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    renderer.setClearColor(0x000000, 0);
-
-    renderer.domElement.style.display = 'block';
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-
-    // Studio IBL Reflections (RoomEnvironment) for realistic brushed crimson titanium & gold sheen
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = envTarget.texture;
-    scene.environmentIntensity = 1.15;
-    pmremGenerator.dispose();
-
-    const camera = new THREE.PerspectiveCamera(34, width / Math.max(1, height), 0.1, 100);
-    camera.position.set(0, 0.04, 8.2);
-    camera.lookAt(0, -0.04, 0);
-
-    // Warm/Cool 3-Point Studio Lighting Rig
-    const hemiLight = new THREE.HemisphereLight('#F8FAFC', '#334155', 1.35);
-    scene.add(hemiLight);
-
-    const keyLight = new THREE.DirectionalLight('#FFFBF2', 2.2);
-    keyLight.position.set(3.2, 4.8, 7.2);
-    scene.add(keyLight);
-
-    const fillLight = new THREE.DirectionalLight('#E0F2FE', 1.1);
-    fillLight.position.set(-4.0, 0.4, 5.4);
-    scene.add(fillLight);
-
-    const cyanRim = new THREE.PointLight('#00C2FF', 12, 16, 1.5);
-    cyanRim.position.set(-3.8, 1.2, 2.6);
-    scene.add(cyanRim);
-
-    const goldRim = new THREE.PointLight('#FDE68A', 9, 15, 1.5);
-    goldRim.position.set(3.8, 0.9, 2.8);
-    scene.add(goldRim);
-
-    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), isSoftwareGl ? 2 : 8);
-    const robot = createCyberVisionRobot3D(maxAniso);
-    scene.add(robot.root);
-
-    const pointerNdc = new THREE.Vector2(0, 0);
-    const smoothPointer = new THREE.Vector2(0, 0);
-    let pointerActive = 0;
-
-    const onPointerMove = (e) => {
-      const rect = container.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      pointerNdc.x = THREE.MathUtils.clamp(((e.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
-      pointerNdc.y = THREE.MathUtils.clamp(-((e.clientY - rect.top) / rect.height) * 2 + 1, -1, 1);
-      pointerActive = 1;
-    };
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const w = Math.max(1, Math.floor(entry.contentRect.width));
-        const h = Math.max(1, Math.floor(entry.contentRect.height));
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
-      }
-    });
-    resizeObserver.observe(container);
-
-    let disposed = false;
-    let rafId = 0;
-    let timeoutId = 0;
-    let elapsed = 0;
-    const clock = new THREE.Clock();
-
-    const afterDraw = (cb) => {
-      if (!isSoftwareGl) {
-        rafId = requestAnimationFrame(cb);
-        return;
-      }
-      const gl = renderer.getContext();
-      if (gl && typeof gl.fenceSync === 'function') {
-        const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        gl.flush();
-        const poll = () => {
-          if (disposed) {
-            if (sync) gl.deleteSync(sync);
-            return;
-          }
-          const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-          if (state === gl.UNSIGNALED) {
-            timeoutId = window.setTimeout(poll, 5);
-          } else {
-            if (sync) gl.deleteSync(sync);
-            timeoutId = window.setTimeout(cb, 80);
-          }
-        };
-        timeoutId = window.setTimeout(poll, 5);
-      } else {
-        timeoutId = window.setTimeout(cb, 80);
-      }
-    };
-
-    const tick = () => {
-      if (disposed) return;
-      const dt = Math.min(clock.getDelta(), 0.05);
-      elapsed += dt;
-
-      if (pulseRef.current > 0) {
-        pulseRef.current = Math.max(0, pulseRef.current - dt * 0.9);
-      }
-      if (pointerActive > 0) {
-        pointerActive = Math.max(0, pointerActive - dt * 0.14);
-      }
-
-      smoothPointer.x = THREE.MathUtils.damp(smoothPointer.x, pointerNdc.x, 4.0, dt);
-      smoothPointer.y = THREE.MathUtils.damp(smoothPointer.y, pointerNdc.y, 4.0, dt);
-
-      // Smooth autonomous scanning blended seamlessly with interactive cursor tracking
-      const autoYaw = Math.sin(elapsed * 0.68) * 0.24 + Math.sin(elapsed * 1.38) * 0.045;
-      const autoPitch = Math.cos(elapsed * 0.54) * 0.065;
-      const autoRoll = Math.sin(elapsed * 0.42) * 0.04;
-
-      const targetHeadYaw = THREE.MathUtils.lerp(autoYaw, smoothPointer.x * 0.34, pointerActive * 0.85);
-      const targetHeadPitch = THREE.MathUtils.lerp(
-        autoPitch,
-        -smoothPointer.y * 0.14,
-        pointerActive * 0.85
-      );
-      const targetHeadRoll = THREE.MathUtils.lerp(
-        autoRoll,
-        -smoothPointer.x * 0.055,
-        pointerActive * 0.8
-      );
-
-      // 1. Articulated GPU skeletal head & torso movement
-      const u = robot.rigUniforms;
-      u.uHeadYaw.value = THREE.MathUtils.damp(u.uHeadYaw.value, targetHeadYaw, 4.2, dt);
-      u.uHeadPitch.value = THREE.MathUtils.damp(u.uHeadPitch.value, targetHeadPitch, 4.2, dt);
-      u.uHeadRoll.value = THREE.MathUtils.damp(u.uHeadRoll.value, targetHeadRoll, 4.2, dt);
-      u.uBodyYaw.value = THREE.MathUtils.damp(u.uBodyYaw.value, targetHeadYaw * 0.38, 2.8, dt);
-
-      // Subtle living chest breathing & floating micro-levitation
-      const breathWave = Math.sin(elapsed * 1.45);
-      u.uBreath.value = breathWave;
-      robot.bustGroup.position.y = breathWave * 0.032;
-      robot.bustGroup.rotation.y = THREE.MathUtils.damp(
-        robot.bustGroup.rotation.y,
-        targetHeadYaw * 0.22,
-        3.0,
-        dt
-      );
-      robot.bustGroup.rotation.x = THREE.MathUtils.damp(
-        robot.bustGroup.rotation.x,
-        targetHeadPitch * 0.18,
-        3.0,
-        dt
-      );
-
-      // 2. Natural periodic eyelid blinks (~every 4.1 seconds)
-      const blinkCycle = elapsed % 4.1;
-      let blinkVal = 0;
-      if (blinkCycle > 3.92) {
-        blinkVal = Math.sin(((blinkCycle - 3.92) / 0.18) * Math.PI);
-      }
-      u.uBlink.value = blinkVal;
-
-      // 3. Living Mind Stone, Eye & Collar/Shoulder LED Pulse + Gliding Studio Specular Rim
-      const glowPulse = Math.sin(elapsed * 2.3) * 0.32;
-      const boost = pulseRef.current * 1.4;
-      robot.frontMat.emissiveIntensity = 1.65 + glowPulse + boost;
-      robot.mindStoneLight.intensity = 4.6 + glowPulse * 1.8 + boost * 2.2;
-      robot.mindStoneLight.position.x = Math.sin(u.uHeadYaw.value) * 0.55;
-
-      cyanRim.position.x = -3.8 + Math.sin(elapsed * 0.7) * 0.9;
-      goldRim.position.x = 3.8 + Math.cos(elapsed * 0.65) * 0.9;
-
-      // 4. 3D Holographic Cyber-Defense Orbital Rings & Nodes
-      robot.ringOuter.rotation.z += dt * 0.24;
-      robot.ringInner.rotation.z -= dt * 0.18;
-
-      robot.orbNodes.forEach((orb) => {
-        const a = orb.userData.angle + elapsed * orb.userData.speed;
-        orb.position.set(
-          Math.cos(a) * orb.userData.radius,
-          orb.userData.yBase + Math.sin(elapsed * 1.2 + orb.userData.angle) * 0.14,
-          Math.sin(a) * orb.userData.radius * 0.52
-        );
-        orb.rotation.y += dt * 1.4;
-        orb.rotation.x += dt * 0.85;
-      });
-
-      renderer.render(scene, camera);
-      afterDraw(tick);
-    };
-
-    tick();
-
-    return () => {
-      disposed = true;
-      if (rafId) cancelAnimationFrame(rafId);
-      if (timeoutId) clearTimeout(timeoutId);
-      resizeObserver.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
-      envTarget.dispose();
-      robot.dispose();
-      scene.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) {
-          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-          else obj.material.dispose();
-        }
-      });
-      renderer.dispose();
-    };
-  }, []);
 
   const displayError = formError || authError;
 
@@ -597,20 +341,13 @@ export default function LoginPortal3D({ onEnterConsole, onNotify }) {
           <span className="fs-orbit-ring-b" />
         </div>
 
-        {/* Monumental Gradient Display Brandmark Behind 3D Robot */}
+        {/* Monumental Gradient Display Brandmark */}
         <div className="fs-bendrio-giant-word" aria-hidden="true">
           SHIELD
         </div>
         <div className="fs-bendrio-sub-watermark" aria-hidden="true">
           YOUR CYBER DEFENSE
         </div>
-
-        {/* Centerpiece Photorealistic 3D Volumetric Cyber-Vision Robot */}
-        <div
-          ref={canvasHostRef}
-          className="fs-bendrio-canvas-stage"
-          aria-label="Interactive 3D Cyber-Vision Defense Robot"
-        />
 
         {/* Floating Architectural Telemetry Capsules Around Sentinel */}
         <div className="fs-bendrio-float-chip fs-chip-top-left">

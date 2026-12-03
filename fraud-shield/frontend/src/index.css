@@ -769,7 +769,7 @@ input[type="checkbox"] {
   transform: translate(-50%, -48%);
 }
 
-/* Monumental Cobalt-to-Obsidian Condensed Display Wordmark Behind 3D Robot */
+/* Monumental Cobalt-to-Obsidian Condensed Display Wordmark */
 .fs-bendrio-giant-word {
   position: absolute;
   top: 4%;
@@ -804,16 +804,6 @@ input[type="checkbox"] {
   pointer-events: none;
   user-select: none;
   z-index: 2;
-}
-
-/* Centerpiece 3D Photorealistic Robot Canvas */
-.fs-bendrio-canvas-stage {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 4;
-  pointer-events: none;
 }
 
 /* Floating Architectural Telemetry Chips */
