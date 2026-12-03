@@ -18,6 +18,7 @@ from app.security.hmac_auth import (
     generate_gateway_signature,
     require_gateway_signature,
     require_privileged_auth,
+    require_sandbox_or_privileged_auth,
     verify_signature,
 )
 from app.security.rate_limiter import rate_limiter
@@ -82,10 +83,19 @@ async def get_security_posture():
     "/generate-signature",
     response_model=SignatureGenerateResponse,
     summary="Generate HMAC-SHA256 Signature (Testing Helper)",
-    description="Generates a valid HMAC-SHA256 signature for a client payload for sandbox testing.",
+    description="Generates a valid HMAC-SHA256 signature for a client payload for sandbox testing. Disabled in production.",
 )
 async def generate_test_signature(request: SignatureGenerateRequest) -> SignatureGenerateResponse:
-    """Generate signature for a test payload."""
+    """Generate signature for a test payload (dev/sandbox only)."""
+    is_prod_locked = (
+        settings.ENABLE_SANDBOX_SIGNING_ENDPOINT is False
+        or (settings.ENABLE_SANDBOX_SIGNING_ENDPOINT is None and settings.ENVIRONMENT.strip().lower() == "production")
+    )
+    if is_prod_locked:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sandbox HMAC signature generation disabled in production environment.",
+        )
     ts = request.timestamp if request.timestamp is not None else int(time.time())
     body_bytes = json.dumps(request.payload, separators=(",", ":")).encode("utf-8")
     sig = generate_gateway_signature(body=body_bytes, timestamp=ts)
@@ -280,7 +290,9 @@ async def update_risk_thresholds(
     summary="Seed Curated Micro-Transaction Demo Traffic",
     description="Populates a realistic mix of benign UPI payments, a velocity OTP challenge, and a blacklisted mule freeze.",
 )
-async def seed_demo_traffic():
+async def seed_demo_traffic(
+    _auth: Dict[str, Any] = Depends(require_sandbox_or_privileged_auth),
+):
     """Populate representative Indian micro-transaction traffic for live prototype testing."""
     from app.schemas.simulation import ScenarioType
     from app.services.simulation_service import simulation_service

@@ -3,108 +3,76 @@
 > **B.Tech AIML Capstone Project**  
 > Team: Quantumm Coders (Team ID: 40) | GLA University
 
+> **Academic Prototype Notice:** Fraud Shield is an academic prototype with a simulated SMS gateway, local SQLite persistence, and sandbox testing helpers. It is **not** production-ready without real telecom DLT/SMS integration, managed secrets, RBAC/JWT login, and PostgreSQL scaling.
+
 ---
 
 ## 1. Project Overview
-Vulnerable digital wallet users in rural India face increasing low-value transaction fraud (such as velocity bursts, collect-request phishing, smurfing, and micro-draining). Traditional static thresholds fail to detect these attacks because individual amounts fall beneath conventional alarm limits (< INR 500).
+Vulnerable digital wallet users in rural India face low-value transaction fraud (velocity bursts, collect-request phishing, smurfing, and micro-draining) where individual amounts fall beneath static bank thresholds (< INR 500).
 
-**Fraud Shield** is an edge-compatible, real-time AI/ML behavioral anomaly detection and adaptive risk-based authentication system that:
-- Inspects streaming micro-transactions within a **sub-50ms inference budget**.
-- Isolates anomalous velocity patterns using unsupervised learning (**Isolation Forest**).
-- Blends ML scores with deterministic rules into a **calibrated Composite Risk Score $S(x) \in [0.0, 1.0]$**.
-- Dynamically challenges suspicious transactions with **Step-Up Multi-Factor Authentication (SMS OTP verification)**.
-
----
-
-## 2. Risk Decision Engine
-- **Low Risk ($S(x) < 0.45$):** Legitimate routine commerce approved instantly with 0% friction.
-- **Medium Risk ($0.45 \le S(x) < 0.80$):** Challenged via 6-digit CSPRNG SMS OTP (180s TTL, max 3 attempts).
-- **High Risk ($S(x) \ge 0.80$):** Temporarily frozen with an automated security alert dispatched.
+**Fraud Shield** inspects streaming micro-transactions in real time:
+- Extracts 9 sliding-window behavioral features (5m/1h/24h counts & sums, delta-t, recipient Shannon entropy, amount deviation ratio) plus device fingerprint signals.
+- Scores anomalies via a precompiled **Isolation Forest** model (`n_estimators=100`, `max_samples=256`).
+- Blends ML scores with deterministic security rules into a **calibrated Composite Risk Score $S(x) \in [0.0, 1.0]$**.
+- Routes transactions through a 3-tier decision engine:
+  - **Low Risk ($S(x) < 0.45$):** Auto-approved (`APPROVED`) with 0% friction.
+  - **Medium Risk ($0.45 \le S(x) < 0.80$):** Challenged (`PENDING_VERIFICATION`) via 6-digit CSPRNG Step-Up OTP (180s TTL, max 3 attempts, max 2 active resends).
+  - **High Risk ($S(x) \ge 0.80$):** Frozen (`SECURITY_FLAGGED`) for security review.
 
 ---
 
-## 3. Project Structure
-```
-fraud-shield/
-├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── config.py
-│   │   ├── api/
-│   │   ├── services/
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   ├── database/
-│   │   └── security/
-│   ├── tests/
-│   ├── requirements.txt
-│   └── .env.example
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   └── App.jsx
-│   └── package.json
-├── ml/
-│   ├── notebooks/
-│   ├── data_processing/
-│   ├── training/
-│   ├── evaluation/
-│   └── artifacts/
-├── docs/
-└── README.md
-```
+## 2. Windows Setup & Run Guide
 
----
-
-## 4. Quick Start
-
-### Docker Multi-Service Quick Start
-```bash
-# Run both Backend & Frontend via Docker Compose
-docker compose up --build -d
-
-# Check service health
-docker compose ps
-
-# View live telemetry
-# Dashboard: http://localhost:5173
-# FastAPI Docs: http://localhost:8000/docs
-# Healthcheck: http://localhost:8000/health
-```
-
-### Backend Setup (Bare Metal / Dev)
-```bash
-cd fraud-shield/backend
+### Backend Setup (PowerShell)
+```powershell
+cd fraud-shield\backend
 python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# Linux/Mac:
-source .venv/bin/activate
-
-pip install -r requirements.txt
-cp .env.example .env
-uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
 ```
-- API Health Check: `http://127.0.0.1:8000/api/v1/health`
-- Interactive Swagger Docs: `http://127.0.0.1:8000/docs`
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- Health Check: `http://127.0.0.1:8000/api/v1/health`
 
-### Frontend Setup
-```bash
-cd fraud-shield/frontend
-npm install
-npm run dev
+### Frontend Setup (Separate PowerShell Terminal)
+> Use `npm.cmd` in PowerShell if script execution policy blocks `npm.ps1`.
+
+```powershell
+cd fraud-shield\frontend
+npm.cmd install
+npm.cmd run dev
 ```
-- Web Application: `http://localhost:5173`
+- Web Application: `http://localhost:5173/`
+
+### Running Tests & Benchmarks (Windows)
+```powershell
+cd fraud-shield\backend
+.\.venv\Scripts\pytest.exe -v
+```
+
+```powershell
+cd fraud-shield\frontend
+npm.cmd run build
+```
 
 ---
 
-## 5. Academic Capstone Deliverables
-- [**Final Technical Capstone Report**](docs/final_capstone_report.md): In-depth academic report covering problem statement, mathematical formulations (Isolation Forest, Sigmoid fusion), empirical evaluation, and DPDP Act 2023 compliance.
-- [**Interactive Evaluator Viva & Demo Script**](docs/demo_script.md): Step-by-step walkthrough script for the project evaluation committee and viva panel covering 7 core operational scenarios.
-- [**System Performance & Latency Benchmark**](docs/performance_benchmarks.md): Empirical latency breakdown (p95 17.27ms < 50ms) and multi-threaded stress tests.
-- [**Security Hardening & Threat Model**](docs/security.md): STRIDE threat model, Token Bucket rate limiting, HMAC-SHA256 authentication, and anti-injection defenses.
-- [**Containerization & Deployment Guide**](docs/containerization_deployment.md): Multi-stage Dockerfiles and Docker Compose orchestration.
+## 3. Verification & Benchmark Summary
+- **Backend Tests:** `92 / 92` passing (`pytest -v`).
+- **Frontend Build:** Vite production build passes (`1501 modules`).
+- **Service Pipeline Latency (`BenchmarkService`, 100 iterations):** Mean `7.219 ms`, p95 `8.947 ms` (ML inference `0.239 ms` mean / `0.308 ms` p95).
+- **HTTP Round-Trip Latency (`TestClient`, 50 requests):** Mean `23.58 ms`, p95 `32.67 ms` (`<= 50 ms` target met).
+- **Concurrency Throughput:** `116.2 RPS` at 50 threads (`0` failures; below 200 RPS synopsis target due to single-node SQLite WAL + sequential audit lock serialization).
+- **ML Evaluation (6,000-sample synthetic UPI held-out set):** PR-AUC `0.8119`, ROC-AUC `0.9826`, Recall @ 1% FPR `80.56%`.
 
+---
 
+## 4. College Presentation Demo Steps
+1. Open `http://localhost:5173/` and verify **Gateway Online**.
+2. Click **Seed Demo Data** to load sample records across all 3 risk tiers.
+3. Open **UPI Payment Sandbox**:
+   - **Low Risk:** Click `Tea Stall (₹35)` -> Submit -> `APPROVED`.
+   - **Medium Risk + OTP:** Click `Velocity Test (₹480)` -> `Fire Rapid Burst (x3)` -> use the sandbox OTP banner to verify -> `APPROVED` (also supports testing wrong attempts/lockout and resend limits).
+   - **High Risk:** Click `Blacklisted Mule (₹350)` -> Submit -> `SECURITY_FLAGGED`.
+4. Open **Explainability & What-If Lab** to inspect feature waterfalls and sigmoid decomposition.
+5. Open **Audit Ledger** and **SLA <50ms** in the top bar to demonstrate SHA-256 hash-chain verification and live latency profiling.

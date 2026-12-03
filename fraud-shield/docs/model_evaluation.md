@@ -45,6 +45,6 @@ $$S_{\text{ml}}(x) = \text{clip}\Big(0.5 - \text{decision\_function}(x), 0.0, 1.
 ---
 
 ## 4. Visual Artifacts
-- **Precision-Recall & ROC Curves:** Saved to [`ml/artifacts/pr_roc_curve.png`](file:///D:/projects/3rd%20sem%20mini%20project/fraud-shield/ml/artifacts/pr_roc_curve.png).
-- **Model Bundle Artifact:** Serialized to [`ml/artifacts/isolation_forest_pipeline.joblib`](file:///D:/projects/3rd%20sem%20mini%20project/fraud-shield/ml/artifacts/isolation_forest_pipeline.joblib).
-- **Metrics Report:** Saved to [`ml/artifacts/model_evaluation_report.json`](file:///D:/projects/3rd%20sem%20mini%20project/fraud-shield/ml/artifacts/model_evaluation_report.json).
+- **Precision-Recall & ROC Curves:** Saved to [`ml/artifacts/pr_roc_curve.png`](../ml/artifacts/pr_roc_curve.png).
+- **Model Bundle Artifact:** Serialized to [`ml/artifacts/isolation_forest_pipeline.joblib`](../ml/artifacts/isolation_forest_pipeline.joblib).
+- **Metrics Report:** Saved to [`ml/artifacts/model_evaluation_report.json`](../ml/artifacts/model_evaluation_report.json).

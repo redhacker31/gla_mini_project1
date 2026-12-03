@@ -20,7 +20,7 @@ from app.schemas.transaction import (
     TransactionEvaluateRequest,
     TransactionEvaluateResponse,
 )
-from app.security.hmac_auth import require_privileged_auth
+from app.security.hmac_auth import require_privileged_auth, require_sandbox_or_privileged_auth
 from app.security.sanitization import sanitize_text
 from app.services.transaction_service import PersistenceError, transaction_service
 
@@ -111,7 +111,10 @@ async def list_transactions(
         "across all entries, and reports any data tampering or unauthorized row modifications."
     ),
 )
-async def verify_audit_ledger(db: Session = Depends(get_db)):
+async def verify_audit_ledger(
+    db: Session = Depends(get_db),
+    _auth: Dict[str, Any] = Depends(require_sandbox_or_privileged_auth),
+):
     """Validate tamper-evident audit ledger integrity."""
     report = audit_repo.verify_chain_integrity(db)
     return {
@@ -129,6 +132,7 @@ async def list_audit_logs(
     limit: int = Query(default=50, ge=1, le=200, description="Maximum records to return"),
     entity_id: Optional[str] = Query(default=None, description="Filter by entity identifier"),
     db: Session = Depends(get_db),
+    _auth: Dict[str, Any] = Depends(require_sandbox_or_privileged_auth),
 ):
     """Retrieve audit log entries."""
     logs = audit_repo.list_logs(db=db, limit=limit, entity_id=entity_id)

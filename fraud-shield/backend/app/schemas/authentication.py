@@ -74,6 +74,8 @@ class OTPSessionStatusResponse(BaseModel):
     attempts: int
     max_attempts: int
     resends_used: int
+    max_resends: int = 2
+    resends_remaining: int = 2
     expires_at: datetime
     phone_masked: Optional[str] = None
     is_expired: bool

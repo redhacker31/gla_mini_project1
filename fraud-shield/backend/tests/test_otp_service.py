@@ -318,4 +318,110 @@ def test_session_status_query_endpoint(client: TestClient):
     assert s_data["attempts"] == 0
     assert s_data["max_attempts"] == 3
     assert s_data["resends_used"] == 0
+    assert s_data["resends_remaining"] == 2
     assert s_data["is_expired"] is False
+
+
+def test_expired_otp_cannot_be_renewed_via_resend(client: TestClient):
+    """Verify expired OTP sessions cannot be revived via /auth/resend-otp (HTTP 410)."""
+    user_id = "usr_otp_expired_resend_guard"
+    client.post("/api/v1/transactions/evaluate", json={
+        "user_id": user_id, "amount": 100.0, "recipient_vpa": "v1@upi"
+    })
+    resp = client.post("/api/v1/transactions/evaluate", json={
+        "user_id": user_id, "amount": 200.0, "recipient_vpa": "v2@upi"
+    })
+    data = resp.json()
+    session_id = data["session_id"]
+    txn_id = data["txn_id"]
+
+    # Expire the challenge session
+    with sessionmaker(bind=app_engine)() as session:
+        sess = otp_repo.get_by_id(session, session_id)
+        sess.expires_at = datetime.now(timezone.utc) - timedelta(seconds=5)
+        session.commit()
+
+    # Attempt to renew via resend-otp -> must fail with 410 Gone
+    resend_resp = client.post("/api/v1/auth/resend-otp", json={"session_id": session_id})
+    assert resend_resp.status_code == 410
+    assert "expired" in resend_resp.json()["detail"].lower()
+
+    # Verify DB and cache state transitioned to EXPIRED and audit chain remains intact
+    with sessionmaker(bind=app_engine)() as session:
+        sess = otp_repo.get_by_id(session, session_id)
+        assert sess.status == "EXPIRED"
+        assert sess.resends_used == 0
+
+        txn = transaction_repo.get_by_id(session, txn_id)
+        assert txn.status == "EXPIRED"
+
+        report = audit_repo.verify_chain_integrity(session)
+        assert report["valid"] is True
+
+    cached = transaction_service.get_transaction(txn_id)
+    assert cached is not None
+    assert cached["status"] == "EXPIRED"
+
+
+def test_otp_resend_invalidates_previous_otp(client: TestClient):
+    """Verify resending an OTP invalidates the prior OTP and accepts only the new one."""
+    user_id = "usr_otp_resend_invalidate"
+    client.post("/api/v1/transactions/evaluate", json={
+        "user_id": user_id, "amount": 100.0, "recipient_vpa": "v1@upi"
+    })
+    resp = client.post("/api/v1/transactions/evaluate", json={
+        "user_id": user_id, "amount": 200.0, "recipient_vpa": "v2@upi"
+    })
+    session_id = resp.json()["session_id"]
+    first_otp = sms_gateway.get_latest_dispatch(session_id)["otp"]
+
+    # Resend fresh OTP
+    resend_resp = client.post("/api/v1/auth/resend-otp", json={"session_id": session_id})
+    assert resend_resp.status_code == 200
+    second_otp = sms_gateway.get_latest_dispatch(session_id)["otp"]
+
+    # If CSPRNG happened to generate a different code (nearly always), old code must fail
+    if first_otp != second_otp:
+        old_attempt = client.post("/api/v1/auth/verify-otp", json={
+            "session_id": session_id,
+            "otp": first_otp,
+        }).json()
+        assert old_attempt["success"] is False
+        assert old_attempt["status"] == "PENDING_VERIFICATION"
+
+    # New OTP succeeds
+    new_attempt = client.post("/api/v1/auth/verify-otp", json={
+        "session_id": session_id,
+        "otp": second_otp,
+    }).json()
+    assert new_attempt["success"] is True
+    assert new_attempt["status"] == "APPROVED"
+
+
+def test_otp_replay_rejected_after_verification(client: TestClient):
+    """Verify an already-verified OTP session cannot be replayed."""
+    user_id = "usr_otp_no_replay"
+    client.post("/api/v1/transactions/evaluate", json={
+        "user_id": user_id, "amount": 100.0, "recipient_vpa": "v1@upi"
+    })
+    resp = client.post("/api/v1/transactions/evaluate", json={
+        "user_id": user_id, "amount": 200.0, "recipient_vpa": "v2@upi"
+    })
+    session_id = resp.json()["session_id"]
+    valid_otp = sms_gateway.get_latest_dispatch(session_id)["otp"]
+
+    first_verify = client.post("/api/v1/auth/verify-otp", json={
+        "session_id": session_id,
+        "otp": valid_otp,
+    }).json()
+    assert first_verify["success"] is True
+    assert first_verify["status"] == "APPROVED"
+
+    # Replay attempt must be rejected
+    replay_verify = client.post("/api/v1/auth/verify-otp", json={
+        "session_id": session_id,
+        "otp": valid_otp,
+    }).json()
+    assert replay_verify["success"] is False
+    assert replay_verify["status"] == "REJECTED"
+    assert "replay" in replay_verify["message"].lower()

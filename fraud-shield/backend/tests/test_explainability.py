@@ -135,3 +135,28 @@ def test_persisted_transaction_explanation():
     # Test non-existent transaction returns 404
     missing_resp = client.get(f"{settings.API_V1_STR}/explainability/transaction/non-existent-uuid-999")
     assert missing_resp.status_code == 404
+
+
+def test_persisted_blacklisted_transaction_explanation():
+    """Verify GET /api/v1/explainability/transaction/{txn_id} works for blacklisted high-risk txns."""
+    eval_resp = client.post(
+        f"{settings.API_V1_STR}/transactions/evaluate",
+        json={
+            "user_id": "usr_explain_blacklist_01",
+            "amount": 350.0,
+            "recipient_vpa": "blacklisted_mule99@upi",
+            "merchant_category": "p2p",
+            "channel": "COLLECT_REQUEST",
+        },
+    )
+    assert eval_resp.status_code == 200
+    txn_id = eval_resp.json()["txn_id"]
+
+    explain_resp = client.get(f"{settings.API_V1_STR}/explainability/transaction/{txn_id}")
+    assert explain_resp.status_code == 200
+    data = explain_resp.json()
+    assert data["txn_id"] == txn_id
+    assert data["risk_tier"] == "HIGH"
+    assert data["composite_score"] >= 0.80
+    triggered_ids = {r["rule_id"] for r in data["rule_attributions"] if r["triggered"]}
+    assert "RULE_BLACKLISTED_RECIPIENT" in triggered_ids

@@ -3,12 +3,14 @@
 Provides endpoints to inspect component latency breakdowns, concurrency throughput,
 and trigger on-demand SLA verification benchmark runs.
 """
-from fastapi import APIRouter, HTTPException, status
+from typing import Any, Dict
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.schemas.benchmark import (
     BenchmarkReportResponse,
     BenchmarkRunRequest,
 )
+from app.security.hmac_auth import require_sandbox_or_privileged_auth
 from app.services.benchmark_service import benchmark_service
 
 router = APIRouter()
@@ -45,7 +47,10 @@ async def get_latest_benchmark_report() -> BenchmarkReportResponse:
         "and profiles throughput across requested concurrency levels. Updates visual artifacts."
     ),
 )
-async def run_performance_benchmark(payload: BenchmarkRunRequest = BenchmarkRunRequest()) -> BenchmarkReportResponse:
+async def run_performance_benchmark(
+    payload: BenchmarkRunRequest = BenchmarkRunRequest(),
+    _auth: Dict[str, Any] = Depends(require_sandbox_or_privileged_auth),
+) -> BenchmarkReportResponse:
     """Execute live latency and concurrency benchmark."""
     try:
         report = benchmark_service.run_full_benchmark(

@@ -112,3 +112,10 @@ async def require_privileged_auth(request: Request) -> Dict[str, Any]:
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Missing authentication headers: provide HMAC ('X-Signature', 'X-Timestamp') or 'X-Admin-Key'.",
     )
+
+
+async def require_sandbox_or_privileged_auth(request: Request) -> Dict[str, Any]:
+    """Allow unauthenticated demo/audit inspection in dev/test, enforce privileged auth in production."""
+    if settings.ENVIRONMENT.strip().lower() in ("development", "test"):
+        return {"authenticated": True, "auth_method": "sandbox_dev"}
+    return await require_privileged_auth(request)
