@@ -96,3 +96,52 @@ def test_dataset_inspector_metrics(upi_synthesizer):
     assert report.feature_availability["has_velocity_support"] is True
     assert report.feature_availability["has_recipient_entropy_support"] is True
 
+
+def test_ieee_cis_loader_and_training_pipeline(tmp_path):
+    """Verify IEEE-CIS CSV mapping and IsolationForest training without network calls."""
+    from ml.training.train_isolation_forest import train_isolation_forest
+
+    ieee_dir = tmp_path / "ieee_cis"
+    ieee_dir.mkdir()
+    rows = []
+    for i in range(60):
+        rows.append({
+            "TransactionID": 2987000 + i,
+            "isFraud": 1 if i in (15, 45, 52) else 0,
+            "TransactionDT": 86400 + i * (10 if i in (14, 15, 51, 52) else 1800),
+            "TransactionAmt": 495.0 if i in (15, 45, 52) else 45.0 + (i % 5) * 15.0,
+            "ProductCD": "W" if i % 2 == 0 else "C",
+            "card1": 1000 + (i % 4),
+            "card2": 111.0,
+            "addr1": 315.0,
+            "P_emaildomain": "gmail.com",
+            "R_emaildomain": "merchant.com" if i % 3 else "suspicious.net",
+        })
+    pd.DataFrame(rows).to_csv(ieee_dir / "train_transaction.csv", index=False)
+
+    loader = BenchmarkLoader(data_dir=str(tmp_path))
+    mapped_df, resolved_dir = loader.load_ieee_cis_transactions(data_dir=str(ieee_dir))
+    assert resolved_dir == str(ieee_dir)
+    assert len(mapped_df) == 60
+    for col in ("txn_id", "user_id", "amount", "timestamp", "recipient_vpa", "channel", "is_fraud"):
+        assert col in mapped_df.columns
+    assert mapped_df["is_fraud"].sum() == 3
+
+    model_out = tmp_path / "model.joblib"
+    meta_out = tmp_path / "meta.json"
+    test_out = tmp_path / "test.csv"
+    metadata = train_isolation_forest(
+        source="ieee-cis",
+        data_dir=str(ieee_dir),
+        output_model_path=str(model_out),
+        backend_model_path=None,
+        output_metadata_path=str(meta_out),
+        output_test_path=str(test_out),
+    )
+    assert model_out.exists()
+    assert meta_out.exists()
+    assert test_out.exists()
+    assert metadata["dataset_source"] == "ieee-cis"
+    assert metadata["train_samples"] == 42
+    assert metadata["test_samples"] == 18
+

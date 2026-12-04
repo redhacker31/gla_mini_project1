@@ -45,6 +45,8 @@ def evaluate_model(
     bundle = joblib.load(model_path)
     scaler = bundle["scaler"]
     model = bundle["model"]
+    if hasattr(model, "n_jobs"):
+        model.n_jobs = 1
     feature_names = bundle["feature_names"]
 
     df_test = pd.read_csv(test_data_path)
